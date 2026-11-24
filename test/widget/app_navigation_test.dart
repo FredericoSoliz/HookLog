@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hooklog/app.dart';
+
+import '../helpers/fake_repositories.dart';
 
 /// Taps the bottom navigation destination with the given label.
 Future<void> tapTab(WidgetTester tester, String label) async {
@@ -12,16 +13,14 @@ Future<void> tapTab(WidgetTester tester, String label) async {
 
 void main() {
   testWidgets('opens on the map tab with four destinations', (tester) async {
-    await tester.pumpWidget(const HookLogApp());
-    await tester.pumpAndSettle();
+    await pumpHookLog(tester);
 
     expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(find.widgetWithText(AppBar, 'Map'), findsOneWidget);
   });
 
   testWidgets('switches screens when tapping each tab', (tester) async {
-    await tester.pumpWidget(const HookLogApp());
-    await tester.pumpAndSettle();
+    await pumpHookLog(tester);
 
     await tapTab(tester, 'Catches');
     expect(find.text('No catches yet'), findsOneWidget);
@@ -37,8 +36,7 @@ void main() {
   });
 
   testWidgets('highlights the selected tab', (tester) async {
-    await tester.pumpWidget(const HookLogApp());
-    await tester.pumpAndSettle();
+    await pumpHookLog(tester);
 
     await tapTab(tester, 'Stats');
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
