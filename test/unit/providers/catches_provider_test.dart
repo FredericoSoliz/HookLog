@@ -1,0 +1,127 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hooklog/data/repositories/catch_repository.dart';
+import 'package:hooklog/models/catch_entry.dart';
+import 'package:hooklog/providers/catches_provider.dart';
+import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
+
+import 'catches_provider_test.mocks.dart';
+
+/// Builds a catch with the given id and species caught on a November day.
+CatchEntry buildCatch(int? id, String species, int day) {
+  return CatchEntry(
+    id: id,
+    species: species,
+    caughtAt: DateTime.utc(2026, 11, day, 18),
+    latitude: 41.05,
+    longitude: -8.65,
+  );
+}
+
+@GenerateMocks([CatchRepository])
+void main() {
+  late MockCatchRepository repository;
+  late CatchesProvider provider;
+
+  setUp(() {
+    repository = MockCatchRepository();
+    provider = CatchesProvider(repository);
+  });
+
+  group('load', () {
+    test('fills the list from the repository', () async {
+      when(repository.getAll()).thenAnswer(
+        (_) async => [
+          buildCatch(2, 'Sea bass', 16),
+          buildCatch(1, 'Mackerel', 2),
+        ],
+      );
+
+      await provider.load();
+
+      expect(provider.catches, hasLength(2));
+      expect(provider.errorMessage, isNull);
+    });
+
+    test('records an error message when the repository fails', () async {
+      when(repository.getAll()).thenThrow(Exception('disk error'));
+
+      await provider.load();
+
+      expect(provider.catches, isEmpty);
+      expect(provider.errorMessage, isNotNull);
+    });
+  });
+
+  group('knownSpecies', () {
+    test('lists each species once, sorted and ignoring case', () async {
+      when(repository.getAll()).thenAnswer(
+        (_) async => [
+          buildCatch(1, 'Sea bass', 16),
+          buildCatch(2, 'mackerel', 12),
+          buildCatch(3, 'sea bass', 10),
+          buildCatch(4, 'Choco', 2),
+        ],
+      );
+
+      await provider.load();
+
+      expect(provider.knownSpecies, ['Choco', 'mackerel', 'Sea bass']);
+    });
+  });
+
+  group('changes', () {
+    setUp(() async {
+      when(repository.getAll()).thenAnswer(
+        (_) async => [
+          buildCatch(2, 'Sea bass', 16),
+          buildCatch(1, 'Mackerel', 2),
+        ],
+      );
+      await provider.load();
+    });
+
+    test('add keeps the newest catch first', () async {
+      when(repository.insert(any))
+          .thenAnswer((_) async => buildCatch(3, 'Sea bream', 11));
+
+      final saved = await provider.add(buildCatch(null, 'Sea bream', 11));
+
+      expect(saved.id, 3);
+      expect(provider.catches.map((c) => c.species), [
+        'Sea bass',
+        'Sea bream',
+        'Mackerel',
+      ]);
+    });
+
+    test('update replaces the catch and re-sorts by date', () async {
+      when(repository.update(any)).thenAnswer((_) async {});
+
+      await provider.update(buildCatch(1, 'Mackerel', 20));
+
+      expect(provider.catches.first.id, 1);
+      expect(provider.findById(1)?.caughtAt.day, 20);
+    });
+
+    test('delete removes the catch from the list', () async {
+      when(repository.delete(2)).thenAnswer((_) async {});
+
+      await provider.delete(2);
+
+      expect(provider.findById(2), isNull);
+      expect(provider.catches, hasLength(1));
+    });
+
+    test('a failed change throws and leaves the list unchanged', () async {
+      when(repository.insert(any)).thenThrow(Exception('disk full'));
+
+      await expectLater(
+        provider.add(buildCatch(null, 'Sea bream', 11)),
+        throwsException,
+      );
+
+      expect(provider.catches, hasLength(2));
+    });
+  });
+}
