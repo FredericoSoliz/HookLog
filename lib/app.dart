@@ -7,22 +7,25 @@ import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/repositories/catch_repository.dart';
 import 'data/repositories/spot_repository.dart';
+import 'data/services/location_service.dart';
 import 'providers/catches_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/spots_provider.dart';
 
-/// Root widget that provides the app state, theme and router.
+/// Root widget that provides the app state, services, theme and router.
 class HookLogApp extends StatefulWidget {
   const HookLogApp({
     super.key,
     required this.spotRepository,
     required this.catchRepository,
     required this.settingsProvider,
+    required this.locationService,
   });
 
   final SpotRepository spotRepository;
   final CatchRepository catchRepository;
   final SettingsProvider settingsProvider;
+  final LocationService locationService;
 
   @override
   State<HookLogApp> createState() => _HookLogAppState();
@@ -42,6 +45,7 @@ class _HookLogAppState extends State<HookLogApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<LocationService>.value(value: widget.locationService),
         ChangeNotifierProvider.value(value: widget.settingsProvider),
         ChangeNotifierProvider(
           lazy: false,

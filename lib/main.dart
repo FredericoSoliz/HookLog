@@ -6,6 +6,7 @@ import 'data/database/app_database.dart';
 import 'data/repositories/catch_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/spot_repository.dart';
+import 'data/services/location_service.dart';
 import 'providers/settings_provider.dart';
 
 /// Opens local storage, loads the saved settings and starts the app.
@@ -23,6 +24,7 @@ Future<void> main() async {
       spotRepository: LocalSpotRepository(database),
       catchRepository: LocalCatchRepository(database),
       settingsProvider: settingsProvider,
+      locationService: GeolocatorLocationService(),
     ),
   );
 }

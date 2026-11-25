@@ -3,10 +3,13 @@ import 'package:hooklog/app.dart';
 import 'package:hooklog/data/repositories/catch_repository.dart';
 import 'package:hooklog/data/repositories/settings_repository.dart';
 import 'package:hooklog/data/repositories/spot_repository.dart';
+import 'package:hooklog/data/services/location_service.dart';
 import 'package:hooklog/models/app_settings.dart';
 import 'package:hooklog/models/catch_entry.dart';
 import 'package:hooklog/models/spot.dart';
 import 'package:hooklog/providers/settings_provider.dart';
+
+import 'fake_location_service.dart';
 
 /// In-memory spot repository for widget tests.
 class FakeSpotRepository implements SpotRepository {
@@ -78,6 +81,7 @@ Future<SettingsProvider> pumpHookLog(
   List<Spot> spots = const [],
   List<CatchEntry> catches = const [],
   AppSettings settings = const AppSettings(),
+  LocationService? locationService,
 }) async {
   final settingsProvider = SettingsProvider(FakeSettingsRepository(settings));
   await settingsProvider.load();
@@ -86,6 +90,9 @@ Future<SettingsProvider> pumpHookLog(
       spotRepository: FakeSpotRepository(spots),
       catchRepository: FakeCatchRepository(catches),
       settingsProvider: settingsProvider,
+      locationService:
+          locationService ??
+          FakeLocationService.failing(LocationFailure.denied),
     ),
   );
   await tester.pumpAndSettle();

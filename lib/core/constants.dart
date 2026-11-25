@@ -20,4 +20,5 @@ class MapConstants {
   static const double defaultZoom = 11;
   static const double minZoom = 3;
   static const double maxZoom = 18;
+  static const double userZoom = 14;
 }
