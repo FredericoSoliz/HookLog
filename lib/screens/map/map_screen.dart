@@ -6,9 +6,15 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../data/services/location_service.dart';
+import '../../providers/catches_provider.dart';
+import '../../providers/spots_provider.dart';
+import 'catch_marker.dart';
+import 'map_filter.dart';
+import 'map_layer_chips.dart';
+import 'spot_marker.dart';
 import 'user_location_marker.dart';
 
-/// Home screen with a full-screen OpenStreetMap map.
+/// Home screen with a full-screen map of the user's spots and catches.
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
@@ -18,6 +24,7 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
+  MapFilter _filter = const MapFilter();
   LatLng? _userPosition;
   bool _isLocating = false;
 
@@ -65,33 +72,77 @@ class _MapScreenState extends State<MapScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: FlutterMap(
-          mapController: _mapController,
-          options: MapOptions(
-            initialCenter: MapConstants.defaultCenter,
-            initialZoom: MapConstants.defaultZoom,
-            minZoom: MapConstants.minZoom,
-            maxZoom: MapConstants.maxZoom,
-            onMapReady: () => _locateUser(userRequested: false),
-          ),
+        body: Stack(
           children: [
-            TileLayer(
-              urlTemplate: MapConstants.tileUrl,
-              userAgentPackageName: AppConstants.packageId,
-            ),
-            if (_userPosition != null)
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _userPosition!,
-                    width: 44,
-                    height: 44,
-                    child: const UserLocationMarker(),
-                  ),
-                ],
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: MapConstants.defaultCenter,
+                initialZoom: MapConstants.defaultZoom,
+                minZoom: MapConstants.minZoom,
+                maxZoom: MapConstants.maxZoom,
+                onMapReady: () => _locateUser(userRequested: false),
               ),
-            const RichAttributionWidget(
-              attributions: [TextSourceAttribution(MapConstants.attribution)],
+              children: [
+                TileLayer(
+                  urlTemplate: MapConstants.tileUrl,
+                  userAgentPackageName: AppConstants.packageId,
+                ),
+                Consumer<CatchesProvider>(
+                  builder: (context, catches, child) => MarkerLayer(
+                    markers: [
+                      for (final entry in _filter.visibleCatches(
+                        catches.catches,
+                      ))
+                        Marker(
+                          point: LatLng(entry.latitude, entry.longitude),
+                          width: CatchMarker.size,
+                          height: CatchMarker.size,
+                          child: const CatchMarker(),
+                        ),
+                    ],
+                  ),
+                ),
+                Consumer<SpotsProvider>(
+                  builder: (context, spots, child) => MarkerLayer(
+                    markers: [
+                      for (final spot in _filter.visibleSpots(spots.spots))
+                        Marker(
+                          point: LatLng(spot.latitude, spot.longitude),
+                          width: SpotMarker.size,
+                          height: SpotMarker.size,
+                          alignment: Alignment.topCenter,
+                          child: SpotMarker(isFavorite: spot.isFavorite),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_userPosition != null)
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: _userPosition!,
+                        width: 44,
+                        height: 44,
+                        child: const UserLocationMarker(),
+                      ),
+                    ],
+                  ),
+                const RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution(MapConstants.attribution),
+                  ],
+                ),
+              ],
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: MapLayerChips(
+                  filter: _filter,
+                  onChanged: (filter) => setState(() => _filter = filter),
+                ),
+              ),
             ),
           ],
         ),
