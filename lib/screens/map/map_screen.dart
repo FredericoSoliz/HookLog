@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/router.dart';
 import '../../data/services/location_service.dart';
 import '../../providers/catches_provider.dart';
 import '../../providers/spots_provider.dart';
@@ -33,6 +35,15 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _mapController.dispose();
     super.dispose();
+  }
+
+  /// Opens the new spot form at the pressed point and confirms when saved.
+  Future<void> _addSpotAt(LatLng point) async {
+    final saved = await context.push<bool>(AppRoutes.newSpot(point));
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Spot saved')));
+    }
   }
 
   /// Finds the user and centers the map, showing errors only if they asked.
@@ -82,6 +93,7 @@ class _MapScreenState extends State<MapScreen> {
                 minZoom: MapConstants.minZoom,
                 maxZoom: MapConstants.maxZoom,
                 onMapReady: () => _locateUser(userRequested: false),
+                onLongPress: (tapPosition, point) => _addSpotAt(point),
               ),
               children: [
                 TileLayer(
@@ -144,6 +156,18 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
             ),
+            Consumer<SpotsProvider>(
+              builder: (context, spots, child) =>
+                  spots.spots.isEmpty && !spots.isLoading
+                  ? child!
+                  : const SizedBox.shrink(),
+              child: const Positioned(
+                left: 16,
+                right: 88,
+                bottom: 16,
+                child: _AddSpotHint(),
+              ),
+            ),
           ],
         ),
         floatingActionButton: FloatingActionButton(
@@ -157,6 +181,27 @@ class _MapScreenState extends State<MapScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 )
               : const Icon(Icons.my_location),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating tip that tells the user how to add their first spot.
+class _AddSpotHint extends StatelessWidget {
+  const _AddSpotHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(Icons.touch_app_outlined),
+            SizedBox(width: 12),
+            Expanded(child: Text('Long-press the map to add a spot')),
+          ],
         ),
       ),
     );

@@ -1,10 +1,14 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../screens/catches/catches_screen.dart';
 import '../screens/map/map_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/shell_screen.dart';
+import '../screens/spots/spot_form_screen.dart';
 import '../screens/stats/stats_screen.dart';
+import 'constants.dart';
 
 /// Paths of the app routes.
 class AppRoutes {
@@ -14,11 +18,21 @@ class AppRoutes {
   static const String catches = '/catches';
   static const String stats = '/stats';
   static const String settings = '/settings';
+
+  /// Path of the form that creates a spot at the given position.
+  static String newSpot(LatLng position) =>
+      '$map/spots/new?lat=${position.latitude}&lon=${position.longitude}';
+
+  /// Path of the form that edits the spot with the given id.
+  static String editSpot(int id) => '$map/spots/$id/edit';
 }
 
 /// Creates the router with one branch per bottom navigation tab.
 GoRouter createRouter() {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
+
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.map,
     routes: [
       StatefulShellRoute.indexedStack(
@@ -30,6 +44,22 @@ GoRouter createRouter() {
               GoRoute(
                 path: AppRoutes.map,
                 builder: (context, state) => const MapScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'spots/new',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => SpotFormScreen.create(
+                      position: _positionFrom(state.uri.queryParameters),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'spots/:id/edit',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => SpotFormScreen.edit(
+                      spotId: int.tryParse(state.pathParameters['id']!) ?? -1,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -61,4 +91,12 @@ GoRouter createRouter() {
       ),
     ],
   );
+}
+
+/// Reads the lat and lon query parameters, using the map center if missing.
+LatLng _positionFrom(Map<String, String> query) {
+  final lat = double.tryParse(query['lat'] ?? '');
+  final lon = double.tryParse(query['lon'] ?? '');
+  if (lat == null || lon == null) return MapConstants.defaultCenter;
+  return LatLng(lat, lon);
 }
