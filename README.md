@@ -1,4 +1,8 @@
-# HookLog
+<p align="center">
+  <img src="assets/branding/hooklog-icon.png" width="160" alt="HookLog icon">
+</p>
+
+<h1 align="center">HookLog</h1>
 
 **Author:** Frederico Soliz
 **Course:** Mobile Application Project (PJAM) — MSc in Computer Engineering, Universidade Fernando Pessoa, 2026/27
