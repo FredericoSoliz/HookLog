@@ -15,11 +15,11 @@ class SpotMarker extends StatelessWidget {
     return Stack(
       alignment: Alignment.topCenter,
       children: [
-        Icon(
+        const Icon(
           Icons.location_on,
           size: size,
           color: AppTheme.seed,
-          shadows: const [Shadow(color: Colors.black26, blurRadius: 4)],
+          shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
         ),
         Padding(
           padding: const EdgeInsets.only(top: 10),
