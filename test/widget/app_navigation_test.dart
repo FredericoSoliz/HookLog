@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_repositories.dart';
@@ -16,7 +17,7 @@ void main() {
     await pumpHookLog(tester);
 
     expect(find.byType(NavigationDestination), findsNWidgets(4));
-    expect(find.widgetWithText(AppBar, 'Map'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget);
   });
 
   testWidgets('switches screens when tapping each tab', (tester) async {
@@ -32,7 +33,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
 
     await tapTab(tester, 'Map');
-    expect(find.widgetWithText(AppBar, 'Map'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget);
   });
 
   testWidgets('highlights the selected tab', (tester) async {

@@ -1,19 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 
-import '../../widgets/empty_state.dart';
+import '../../core/constants.dart';
 
-/// Home screen with the map of spots and catches.
+/// Home screen with a full-screen OpenStreetMap map.
 class MapScreen extends StatelessWidget {
   const MapScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Map')),
-      body: const EmptyState(
-        icon: Icons.map_outlined,
-        title: 'Map',
-        message: 'Your fishing spots and catches will show up here.',
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: FlutterMap(
+          options: const MapOptions(
+            initialCenter: MapConstants.defaultCenter,
+            initialZoom: MapConstants.defaultZoom,
+            minZoom: MapConstants.minZoom,
+            maxZoom: MapConstants.maxZoom,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: MapConstants.tileUrl,
+              userAgentPackageName: AppConstants.packageId,
+            ),
+            const RichAttributionWidget(
+              attributions: [TextSourceAttribution(MapConstants.attribution)],
+            ),
+          ],
+        ),
       ),
     );
   }
