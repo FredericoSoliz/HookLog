@@ -53,6 +53,25 @@ void main() {
     });
   });
 
+  group('countForSpot', () {
+    test('counts only the catches linked to the spot', () async {
+      when(repository.getAll()).thenAnswer(
+        (_) async => [
+          buildCatch(1, 'Sea bass', 16).copyWith(spotId: 1),
+          buildCatch(2, 'Mackerel', 12).copyWith(spotId: 1),
+          buildCatch(3, 'Sea bream', 10).copyWith(spotId: 2),
+          buildCatch(4, 'Choco', 2),
+        ],
+      );
+
+      await provider.load();
+
+      expect(provider.countForSpot(1), 2);
+      expect(provider.countForSpot(2), 1);
+      expect(provider.countForSpot(3), 0);
+    });
+  });
+
   group('knownSpecies', () {
     test('lists each species once, sorted and ignoring case', () async {
       when(repository.getAll()).thenAnswer(

@@ -9,11 +9,13 @@ import '../../core/constants.dart';
 import '../../core/router.dart';
 import '../../data/services/location_service.dart';
 import '../../providers/catches_provider.dart';
+import '../../models/spot.dart';
 import '../../providers/spots_provider.dart';
 import 'catch_marker.dart';
 import 'map_filter.dart';
 import 'map_layer_chips.dart';
 import 'spot_marker.dart';
+import 'spot_sheet.dart';
 import 'user_location_marker.dart';
 
 /// Home screen with a full-screen map of the user's spots and catches.
@@ -37,13 +39,69 @@ class _MapScreenState extends State<MapScreen> {
     super.dispose();
   }
 
+  /// Shows a short message at the bottom of the screen.
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Opens the details sheet of a spot and runs the action picked there.
+  Future<void> _openSpot(Spot spot) async {
+    final action = await showModalBottomSheet<SpotSheetAction>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => SpotSheet(spotId: spot.id!, userPosition: _userPosition),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case SpotSheetAction.edit:
+        await _editSpot(spot.id!);
+      case SpotSheetAction.delete:
+        await _deleteSpot(spot);
+    }
+  }
+
+  /// Opens the edit form of a spot and confirms when the changes are saved.
+  Future<void> _editSpot(int spotId) async {
+    final saved = await context.push<bool>(AppRoutes.editSpot(spotId));
+    if (saved == true && mounted) _showMessage('Spot updated');
+  }
+
+  /// Asks for confirmation, deletes the spot and reloads its catches.
+  Future<void> _deleteSpot(Spot spot) async {
+    final spots = context.read<SpotsProvider>();
+    final catches = context.read<CatchesProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete spot?'),
+        content: Text('"${spot.name}" will be deleted. Its catches are kept.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await spots.delete(spot.id!);
+      await catches.load();
+      if (mounted) _showMessage('Spot deleted');
+    } catch (_) {
+      if (mounted) _showMessage('Could not delete the spot. Try again.');
+    }
+  }
+
   /// Opens the new spot form at the pressed point and confirms when saved.
   Future<void> _addSpotAt(LatLng point) async {
     final saved = await context.push<bool>(AppRoutes.newSpot(point));
-    if (saved == true && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Spot saved')));
-    }
+    if (saved == true && mounted) _showMessage('Spot saved');
   }
 
   /// Finds the user and centers the map, showing errors only if they asked.
@@ -124,7 +182,10 @@ class _MapScreenState extends State<MapScreen> {
                           width: SpotMarker.size,
                           height: SpotMarker.size,
                           alignment: Alignment.topCenter,
-                          child: SpotMarker(isFavorite: spot.isFavorite),
+                          child: GestureDetector(
+                            onTap: () => _openSpot(spot),
+                            child: SpotMarker(isFavorite: spot.isFavorite),
+                          ),
                         ),
                     ],
                   ),

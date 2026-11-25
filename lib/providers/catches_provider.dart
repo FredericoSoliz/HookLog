@@ -43,6 +43,11 @@ class CatchesProvider extends ChangeNotifier {
     }
   }
 
+  /// Returns how many catches are linked to the spot with the given id.
+  int countForSpot(int spotId) {
+    return _catches.where((entry) => entry.spotId == spotId).length;
+  }
+
   /// Returns the catch with the given id, or null if there is none.
   CatchEntry? findById(int id) {
     for (final entry in _catches) {
