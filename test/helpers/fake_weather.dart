@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:hooklog/data/repositories/weather_cache.dart';
 import 'package:hooklog/data/services/marine_service.dart';
 import 'package:hooklog/data/services/weather_service.dart';
+import 'package:hooklog/models/spot.dart';
+import 'package:hooklog/models/spot_type.dart';
 import 'package:hooklog/providers/weather_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -58,4 +60,25 @@ Future<WeatherProvider> createFakeWeatherProvider(FakeNetwork network) async {
     marineService: FakeMarineService(network),
     cache: WeatherCache(await SharedPreferences.getInstance()),
   );
+}
+
+/// Spot on the coast used by the weather tests.
+final Spot aguda = Spot(
+  id: 1,
+  name: 'Aguda Beach',
+  type: SpotType.beach,
+  latitude: 41.15,
+  longitude: -8.68,
+  createdAt: DateTime.utc(2026, 11, 16),
+);
+
+/// Builds a cache entry for the spot fetched [age] ago.
+Map<String, Object> cachedWeather(Duration age) {
+  return {
+    WeatherCache.keyFor(aguda.latitude, aguda.longitude): jsonEncode({
+      'fetched_at': DateTime.now().subtract(age).toUtc().toIso8601String(),
+      'forecast': jsonDecode(forecastJson),
+      'marine': jsonDecode(marineJson),
+    }),
+  };
 }

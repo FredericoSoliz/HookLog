@@ -135,14 +135,12 @@ void main() {
     expect(find.text('Spot deleted'), findsOneWidget);
   });
 
-  testWidgets('forecast and catch logging are not available yet', (
-    tester,
-  ) async {
+  testWidgets('catch logging is not available yet', (tester) async {
     await openSheet(tester);
 
-    final forecast = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Forecast'),
+    final logCatch = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Log catch'),
     );
-    expect(forecast.onPressed, isNull);
+    expect(logCatch.onPressed, isNull);
   });
 }

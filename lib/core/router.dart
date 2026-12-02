@@ -8,6 +8,7 @@ import '../screens/settings/settings_screen.dart';
 import '../screens/shell_screen.dart';
 import '../screens/spots/spot_form_screen.dart';
 import '../screens/stats/stats_screen.dart';
+import '../screens/weather/weather_screen.dart';
 import 'constants.dart';
 
 /// Paths of the app routes.
@@ -25,6 +26,9 @@ class AppRoutes {
 
   /// Path of the form that edits the spot with the given id.
   static String editSpot(int id) => '$map/spots/$id/edit';
+
+  /// Path of the forecast screen of the spot with the given id.
+  static String spotWeather(int id) => '$map/spots/$id/weather';
 }
 
 /// Creates the router with one branch per bottom navigation tab.
@@ -56,6 +60,13 @@ GoRouter createRouter() {
                     path: 'spots/:id/edit',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => SpotFormScreen.edit(
+                      spotId: int.tryParse(state.pathParameters['id']!) ?? -1,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'spots/:id/weather',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => WeatherScreen(
                       spotId: int.tryParse(state.pathParameters['id']!) ?? -1,
                     ),
                   ),

@@ -58,6 +58,8 @@ class _MapScreenState extends State<MapScreen> {
         await _editSpot(spot.id!);
       case SpotSheetAction.delete:
         await _deleteSpot(spot);
+      case SpotSheetAction.forecast:
+        await context.push<void>(AppRoutes.spotWeather(spot.id!));
     }
   }
 

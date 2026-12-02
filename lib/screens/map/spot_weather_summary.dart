@@ -7,6 +7,7 @@ import '../../core/utils/weather_codes.dart';
 import '../../models/weather_report.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/weather_provider.dart';
+import '../../widgets/weather_status.dart';
 
 /// Short weather and sea summary of a location, shown in the spot sheet.
 class SpotWeatherSummary extends StatefulWidget {
@@ -45,7 +46,7 @@ class _SpotWeatherSummaryState extends State<SpotWeatherSummary> {
     final report = state.report;
 
     if (report == null && state.errorMessage != null) {
-      return _WeatherError(
+      return WeatherErrorMessage(
         message: state.errorMessage!,
         onRetry: () => context.read<WeatherProvider>().load(
           latitude,
@@ -66,7 +67,7 @@ class _SpotWeatherSummaryState extends State<SpotWeatherSummary> {
       children: [
         _WeatherTiles(report: report),
         const SizedBox(height: 8),
-        _UpdatedLine(
+        WeatherUpdatedLine(
           report: report,
           isLoading: state.isLoading,
           isOffline: state.errorMessage != null,
@@ -156,68 +157,6 @@ class _Tile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Line that says how old the report is and whether it is being refreshed.
-class _UpdatedLine extends StatelessWidget {
-  const _UpdatedLine({
-    required this.report,
-    required this.isLoading,
-    required this.isOffline,
-  });
-
-  final WeatherReport report;
-  final bool isLoading;
-  final bool isOffline;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final age = timeAgo(report.fetchedAt, DateTime.now());
-    return Row(
-      children: [
-        Icon(
-          isOffline ? Icons.cloud_off : Icons.schedule,
-          size: 14,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          isOffline ? 'Offline · updated $age' : 'Updated $age · Open-Meteo',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        if (isLoading) ...[
-          const SizedBox(width: 8),
-          const SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Message shown when there is no weather to show, with a retry button.
-class _WeatherError extends StatelessWidget {
-  const _WeatherError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(Icons.cloud_off, color: Theme.of(context).colorScheme.error),
-        const SizedBox(width: 12),
-        Expanded(child: Text(message)),
-        TextButton(onPressed: onRetry, child: const Text('Try again')),
-      ],
     );
   }
 }

@@ -1,26 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooklog/core/utils/units.dart';
-import 'package:hooklog/data/repositories/weather_cache.dart';
 import 'package:hooklog/models/app_settings.dart';
-import 'package:hooklog/models/spot.dart';
-import 'package:hooklog/models/spot_type.dart';
 import 'package:hooklog/screens/map/spot_marker.dart';
 
 import '../helpers/fake_repositories.dart';
 import '../helpers/fake_weather.dart';
-import '../helpers/weather_fixtures.dart';
-
-final Spot aguda = Spot(
-  id: 1,
-  name: 'Aguda Beach',
-  type: SpotType.beach,
-  latitude: 41.15,
-  longitude: -8.68,
-  createdAt: DateTime.utc(2026, 11, 16),
-);
 
 /// Pumps the app with one spot and opens its sheet.
 Future<void> openSheet(
@@ -38,17 +23,6 @@ Future<void> openSheet(
   );
   await tester.tap(find.byType(SpotMarker));
   await tester.pumpAndSettle();
-}
-
-/// Builds a cache entry for the spot fetched [age] ago.
-Map<String, Object> cachedWeather(Duration age) {
-  return {
-    WeatherCache.keyFor(aguda.latitude, aguda.longitude): jsonEncode({
-      'fetched_at': DateTime.now().subtract(age).toUtc().toIso8601String(),
-      'forecast': jsonDecode(forecastJson),
-      'marine': jsonDecode(marineJson),
-    }),
-  };
 }
 
 void main() {

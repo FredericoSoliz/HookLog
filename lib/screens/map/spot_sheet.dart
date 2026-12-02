@@ -9,7 +9,7 @@ import '../../providers/spots_provider.dart';
 import 'spot_weather_summary.dart';
 
 /// Action chosen in the spot sheet that the map screen has to carry out.
-enum SpotSheetAction { edit, delete }
+enum SpotSheetAction { edit, delete, forecast }
 
 /// Bottom sheet with the details and actions of a fishing spot.
 class SpotSheet extends StatelessWidget {
@@ -129,16 +129,17 @@ class SpotSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            const Row(
+            Row(
               children: [
                 Expanded(
                   child: FilledButton.tonal(
-                    onPressed: null,
-                    child: Text('Forecast'),
+                    onPressed: () =>
+                        Navigator.of(context).pop(SpotSheetAction.forecast),
+                    child: const Text('Forecast'),
                   ),
                 ),
-                SizedBox(width: 12),
-                Expanded(
+                const SizedBox(width: 12),
+                const Expanded(
                   child: FilledButton(
                     onPressed: null,
                     child: Text('Log catch'),
@@ -148,7 +149,7 @@ class SpotSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Forecast and catch logging are coming soon.',
+              'Catch logging is coming soon.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
