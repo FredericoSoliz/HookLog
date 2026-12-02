@@ -34,3 +34,36 @@ const String forecastJson = '''
   }
 }
 ''';
+
+/// Real Open-Meteo Marine API response for Aguda (2 Dec 2026).
+const String marineJson = '''
+{
+  "latitude": 41.041664,
+  "longitude": -8.624985,
+  "timezone": "Europe/Lisbon",
+  "current": {
+    "time": "2026-12-02T10:00",
+    "interval": 900,
+    "wave_height": 1.68,
+    "wave_period": 10.55,
+    "wave_direction": 291,
+    "sea_surface_temperature": 15.1
+  }
+}
+''';
+
+/// Real Open-Meteo Marine API response for an inland point (2 Dec 2026).
+const String inlandMarineJson = '''
+{
+  "latitude": 41.125,
+  "longitude": -8.0416565,
+  "current": {
+    "time": "2026-12-02T10:00",
+    "interval": 900,
+    "wave_height": null,
+    "wave_period": null,
+    "wave_direction": null,
+    "sea_surface_temperature": null
+  }
+}
+''';

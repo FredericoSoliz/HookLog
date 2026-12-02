@@ -1,19 +1,9 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import '../../models/weather_forecast.dart';
+import 'http_json.dart';
 
-/// Error thrown when the weather forecast cannot be obtained.
-class WeatherException implements Exception {
-  const WeatherException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
+export 'http_json.dart' show WeatherException;
 
 /// Gets weather forecasts from the Open-Meteo API.
 class WeatherService {
@@ -21,13 +11,9 @@ class WeatherService {
 
   final http.Client _client;
 
-  static const String _host = 'api.open-meteo.com';
-  static const String _path = '/v1/forecast';
-  static const Duration timeout = Duration(seconds: 10);
-
   /// Builds the request address for the given coordinates.
   static Uri forecastUri(double latitude, double longitude) {
-    return Uri.https(_host, _path, {
+    return Uri.https('api.open-meteo.com', '/v1/forecast', {
       'latitude': '$latitude',
       'longitude': '$longitude',
       'timezone': 'auto',
@@ -35,7 +21,9 @@ class WeatherService {
       'current':
           'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,'
           'wind_direction_10m,wind_gusts_10m,surface_pressure,precipitation',
-      'hourly': 'temperature_2m,weather_code,wind_speed_10m,precipitation_probability',
+      'hourly':
+          'temperature_2m,weather_code,wind_speed_10m,'
+          'precipitation_probability',
       'daily':
           'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,'
           'precipitation_probability_max',
@@ -46,28 +34,8 @@ class WeatherService {
   Future<Map<String, dynamic>> fetchForecastJson(
     double latitude,
     double longitude,
-  ) async {
-    final http.Response response;
-    try {
-      response = await _client
-          .get(forecastUri(latitude, longitude))
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const WeatherException('The weather service took too long.');
-    } on http.ClientException {
-      throw const WeatherException('No internet connection.');
-    }
-
-    if (response.statusCode != 200) {
-      throw WeatherException(
-        'The weather service failed (${response.statusCode}).',
-      );
-    }
-    try {
-      return jsonDecode(response.body) as Map<String, dynamic>;
-    } on FormatException {
-      throw const WeatherException('Unexpected weather data.');
-    }
+  ) {
+    return getJson(_client, forecastUri(latitude, longitude));
   }
 
   /// Downloads and parses the forecast for the given coordinates.
