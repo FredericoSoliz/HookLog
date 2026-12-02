@@ -30,5 +30,27 @@ void main() {
     test('editSpot puts the id in the path', () {
       expect(AppRoutes.editSpot(7), '/map/spots/7/edit');
     });
+
+    test('spotWeather puts the id in the path', () {
+      expect(AppRoutes.spotWeather(3), '/map/spots/3/weather');
+    });
+
+    test('newCatch has no query without a position or spot', () {
+      expect(AppRoutes.newCatch(), '/catches/new');
+    });
+
+    test('newCatch puts the position and spot in the query', () {
+      final uri = Uri.parse(
+        AppRoutes.newCatch(position: const LatLng(41.05, -8.65), spotId: 2),
+      );
+      expect(uri.path, '/catches/new');
+      expect(uri.queryParameters['lat'], '41.05');
+      expect(uri.queryParameters['lon'], '-8.65');
+      expect(uri.queryParameters['spotId'], '2');
+    });
+
+    test('editCatch puts the id in the path', () {
+      expect(AppRoutes.editCatch(5), '/catches/5/edit');
+    });
   });
 }

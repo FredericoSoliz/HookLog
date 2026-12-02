@@ -24,3 +24,10 @@ String timeAgo(DateTime time, DateTime now) {
   if (elapsed.inDays < 1) return '${elapsed.inHours} h ago';
   return '${elapsed.inDays} d ago';
 }
+
+/// Writes [value] with up to [decimals] decimals, dropping trailing zeros.
+String formatDecimal(double value, int decimals) {
+  final text = value.toStringAsFixed(decimals);
+  if (!text.contains('.')) return text;
+  return text.replaceFirst(RegExp(r'\.?0+$'), '');
+}

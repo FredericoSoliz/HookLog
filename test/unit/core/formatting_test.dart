@@ -43,4 +43,17 @@ void main() {
       expect(timeAgo(now.subtract(const Duration(days: 2)), now), '2 d ago');
     });
   });
+
+  group('formatDecimal', () {
+    test('drops trailing zeros', () {
+      expect(formatDecimal(2.50, 2), '2.5');
+      expect(formatDecimal(3.0, 2), '3');
+      expect(formatDecimal(40, 1), '40');
+    });
+
+    test('rounds to the given decimals', () {
+      expect(formatDecimal(1.236, 2), '1.24');
+      expect(formatDecimal(5.29109, 2), '5.29');
+    });
+  });
 }

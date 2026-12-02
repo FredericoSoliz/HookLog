@@ -9,13 +9,7 @@ import 'package:hooklog/screens/weather/weather_screen.dart';
 
 import '../helpers/fake_repositories.dart';
 import '../helpers/fake_weather.dart';
-
-/// Makes the test screen tall enough to show the whole forecast.
-void useTallScreen(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 2400);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-}
+import '../helpers/screen_size.dart';
 
 /// Pumps the app with one spot and opens its forecast from the spot sheet.
 Future<void> openForecast(

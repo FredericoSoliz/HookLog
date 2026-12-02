@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/utils/catch_validation.dart';
+import '../../core/utils/formatting.dart';
+import '../../models/app_settings.dart';
+import '../../models/catch_entry.dart';
+import '../../models/fishing_technique.dart';
+import '../../providers/catches_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../widgets/empty_state.dart';
+import 'catch_time_tile.dart';
+import 'species_field.dart';
+
+/// Form to log a new catch or edit an existing one.
+class CatchFormScreen extends StatefulWidget {
+  const CatchFormScreen.create({
+    super.key,
+    required LatLng this.position,
+    this.spotId,
+  }) : catchId = null;
+
+  const CatchFormScreen.edit({super.key, required int this.catchId})
+    : position = null,
+      spotId = null;
+
+  final LatLng? position;
+  final int? spotId;
+  final int? catchId;
+
+  static const double maxWeight = 1000;
+  static const double maxLength = 1000;
+  static const int maxNotesLength = 500;
+
+  @override
+  State<CatchFormScreen> createState() => _CatchFormScreenState();
+}
+
+class _CatchFormScreenState extends State<CatchFormScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _weightController = TextEditingController();
+  final _lengthController = TextEditingController();
+  final _baitController = TextEditingController();
+  final _notesController = TextEditingController();
+
+  CatchEntry? _original;
+  late final AppSettings _settings;
+  late LatLng _position;
+  String _species = '';
+  FishingTechnique? _technique;
+  DateTime _caughtAt = DateTime.now();
+  String? _timeError;
+  bool _released = false;
+  bool _isSaving = false;
+
+  bool get _isEditing => widget.catchId != null;
+
+  /// Fills the form with the catch being edited, or with the new position.
+  @override
+  void initState() {
+    super.initState();
+    _settings = context.read<SettingsProvider>().settings;
+    if (_isEditing) {
+      _original = context.read<CatchesProvider>().findById(widget.catchId!);
+    }
+    final original = _original;
+    if (original == null) {
+      _position = widget.position ?? const LatLng(0, 0);
+      return;
+    }
+    _species = original.species;
+    _technique = original.technique;
+    _caughtAt = original.caughtAt.toLocal();
+    _released = original.released;
+    _position = LatLng(original.latitude, original.longitude);
+    _baitController.text = original.bait ?? '';
+    _notesController.text = original.notes ?? '';
+    if (original.weightKg != null) {
+      final weight = _settings.weightUnit.fromKg(original.weightKg!);
+      _weightController.text = formatDecimal(weight, 2);
+    }
+    if (original.lengthCm != null) {
+      final length = _settings.lengthUnit.fromCm(original.lengthCm!);
+      _lengthController.text = formatDecimal(length, 1);
+    }
+  }
+
+  /// Releases the text controllers.
+  @override
+  void dispose() {
+    _weightController.dispose();
+    _lengthController.dispose();
+    _baitController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  /// Returns the trimmed text of a field, or null when it is empty.
+  String? _textOrNull(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  /// Builds the catch from the form, storing weight and length in metric.
+  CatchEntry _buildCatch() {
+    final weight = parseDecimal(_weightController.text);
+    final length = parseDecimal(_lengthController.text);
+    final original = _original;
+    return CatchEntry(
+      id: original?.id,
+      species: _species.trim(),
+      weightKg: weight == null ? null : _settings.weightUnit.toKg(weight),
+      lengthCm: length == null ? null : _settings.lengthUnit.toCm(length),
+      bait: _textOrNull(_baitController),
+      technique: _technique,
+      caughtAt: _caughtAt.toUtc(),
+      latitude: _position.latitude,
+      longitude: _position.longitude,
+      spotId: original?.spotId ?? widget.spotId,
+      photoFile: original?.photoFile,
+      released: _released,
+      notes: _textOrNull(_notesController),
+      weather: original?.weather,
+    );
+  }
+
+  /// Validates the form, saves the catch and closes the screen on success.
+  Future<void> _save() async {
+    final timeError = validateCatchTime(_caughtAt, DateTime.now());
+    final fieldsValid = _formKey.currentState!.validate();
+    setState(() => _timeError = timeError);
+    if (!fieldsValid || timeError != null) return;
+
+    final catches = context.read<CatchesProvider>();
+    setState(() => _isSaving = true);
+    try {
+      if (_isEditing) {
+        await catches.update(_buildCatch());
+      } else {
+        await catches.add(_buildCatch());
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the catch. Try again.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isEditing && _original == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const EmptyState(
+          icon: Icons.search_off,
+          title: 'Catch not found',
+          message: 'This catch may have been deleted.',
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Edit catch' : 'New catch'),
+        actions: [
+          TextButton(
+            onPressed: _isSaving ? null : _save,
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            SpeciesField(
+              initialValue: _species,
+              knownSpecies: context.read<CatchesProvider>().knownSpecies,
+              onChanged: (value) => _species = value,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _NumberField(
+                    controller: _weightController,
+                    label: 'Weight',
+                    unit: _settings.weightUnit.symbol,
+                    icon: Icons.scale_outlined,
+                    max: CatchFormScreen.maxWeight,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _NumberField(
+                    controller: _lengthController,
+                    label: 'Length',
+                    unit: _settings.lengthUnit.symbol,
+                    icon: Icons.straighten,
+                    max: CatchFormScreen.maxLength,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _baitController,
+              decoration: const InputDecoration(
+                labelText: 'Bait',
+                prefixIcon: Icon(Icons.bug_report_outlined),
+                border: OutlineInputBorder(),
+              ),
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            const SizedBox(height: 16),
+            _TechniqueField(
+              value: _technique,
+              onChanged: (value) => setState(() => _technique = value),
+            ),
+            const SizedBox(height: 8),
+            CatchTimeTile(
+              time: _caughtAt,
+              errorText: _timeError,
+              onChanged: (time) => setState(() {
+                _caughtAt = time;
+                _timeError = null;
+              }),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Released'),
+              subtitle: const Text('Put back in the water'),
+              secondary: const Icon(Icons.water),
+              value: _released,
+              onChanged: (value) => setState(() => _released = value),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.my_location),
+              title: const Text('Location'),
+              subtitle: Text(
+                '${_position.latitude.toStringAsFixed(5)}, '
+                '${_position.longitude.toStringAsFixed(5)}',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _notesController,
+              decoration: const InputDecoration(
+                labelText: 'Notes',
+                prefixIcon: Icon(Icons.notes),
+                border: OutlineInputBorder(),
+              ),
+              minLines: 2,
+              maxLines: 5,
+              maxLength: CatchFormScreen.maxNotesLength,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Drop-down to pick the fishing technique, which may be left unset.
+class _TechniqueField extends StatelessWidget {
+  const _TechniqueField({required this.value, required this.onChanged});
+
+  final FishingTechnique? value;
+  final ValueChanged<FishingTechnique?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<FishingTechnique?>(
+      initialValue: value,
+      decoration: const InputDecoration(
+        labelText: 'Technique',
+        prefixIcon: Icon(Icons.sports_handball_outlined),
+        border: OutlineInputBorder(),
+      ),
+      items: [
+        const DropdownMenuItem(child: Text('Not set')),
+        for (final technique in FishingTechnique.values)
+          DropdownMenuItem(value: technique, child: Text(technique.label)),
+      ],
+      onChanged: onChanged,
+    );
+  }
+}
+
+/// Optional decimal field with the unit shown after the value.
+class _NumberField extends StatelessWidget {
+  const _NumberField({
+    required this.controller,
+    required this.label,
+    required this.unit,
+    required this.icon,
+    required this.max,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String unit;
+  final IconData icon;
+  final double max;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: '$label ($unit)',
+        prefixIcon: Icon(icon),
+        border: const OutlineInputBorder(),
+      ),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (value) => validatePositiveNumber(value, max: max),
+    );
+  }
+}

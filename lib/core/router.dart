@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../screens/catches/catch_form_screen.dart';
 import '../screens/catches/catches_screen.dart';
 import '../screens/map/map_screen.dart';
 import '../screens/settings/settings_screen.dart';
@@ -29,6 +30,21 @@ class AppRoutes {
 
   /// Path of the forecast screen of the spot with the given id.
   static String spotWeather(int id) => '$map/spots/$id/weather';
+
+  /// Path of the form that logs a new catch, optionally at a place or spot.
+  static String newCatch({LatLng? position, int? spotId}) {
+    final query = [
+      if (position != null) ...[
+        'lat=${position.latitude}',
+        'lon=${position.longitude}',
+      ],
+      if (spotId != null) 'spotId=$spotId',
+    ];
+    return query.isEmpty ? '$catches/new' : '$catches/new?${query.join('&')}';
+  }
+
+  /// Path of the form that edits the catch with the given id.
+  static String editCatch(int id) => '$catches/$id/edit';
 }
 
 /// Creates the router with one branch per bottom navigation tab.
@@ -79,6 +95,25 @@ GoRouter createRouter() {
               GoRoute(
                 path: AppRoutes.catches,
                 builder: (context, state) => const CatchesScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => CatchFormScreen.create(
+                      position: _positionFrom(state.uri.queryParameters),
+                      spotId: int.tryParse(
+                        state.uri.queryParameters['spotId'] ?? '',
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => CatchFormScreen.edit(
+                      catchId: int.tryParse(state.pathParameters['id']!) ?? -1,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
