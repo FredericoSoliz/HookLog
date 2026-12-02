@@ -6,8 +6,12 @@ import 'data/database/app_database.dart';
 import 'data/repositories/catch_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/spot_repository.dart';
+import 'data/repositories/weather_cache.dart';
 import 'data/services/location_service.dart';
+import 'data/services/marine_service.dart';
+import 'data/services/weather_service.dart';
 import 'providers/settings_provider.dart';
+import 'providers/weather_provider.dart';
 
 /// Opens local storage, loads the saved settings and starts the app.
 Future<void> main() async {
@@ -24,6 +28,11 @@ Future<void> main() async {
       spotRepository: LocalSpotRepository(database),
       catchRepository: LocalCatchRepository(database),
       settingsProvider: settingsProvider,
+      weatherProvider: WeatherProvider(
+        weatherService: WeatherService(),
+        marineService: MarineService(),
+        cache: WeatherCache(prefs),
+      ),
       locationService: GeolocatorLocationService(),
     ),
   );

@@ -8,8 +8,10 @@ import 'package:hooklog/models/app_settings.dart';
 import 'package:hooklog/models/catch_entry.dart';
 import 'package:hooklog/models/spot.dart';
 import 'package:hooklog/providers/settings_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_location_service.dart';
+import 'fake_weather.dart';
 
 /// In-memory spot repository for widget tests.
 class FakeSpotRepository implements SpotRepository {
@@ -82,14 +84,21 @@ Future<SettingsProvider> pumpHookLog(
   List<CatchEntry> catches = const [],
   AppSettings settings = const AppSettings(),
   LocationService? locationService,
+  FakeNetwork? network,
+  Map<String, Object> preferences = const {},
 }) async {
   final settingsProvider = SettingsProvider(FakeSettingsRepository(settings));
   await settingsProvider.load();
+  SharedPreferences.setMockInitialValues(preferences);
+  final weatherProvider = await createFakeWeatherProvider(
+    network ?? FakeNetwork(),
+  );
   await tester.pumpWidget(
     HookLogApp(
       spotRepository: FakeSpotRepository(spots),
       catchRepository: FakeCatchRepository(catches),
       settingsProvider: settingsProvider,
+      weatherProvider: weatherProvider,
       locationService:
           locationService ??
           FakeLocationService.failing(LocationFailure.denied),

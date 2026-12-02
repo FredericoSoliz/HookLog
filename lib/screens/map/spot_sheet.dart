@@ -6,6 +6,7 @@ import '../../core/utils/distance.dart';
 import '../../models/spot.dart';
 import '../../providers/catches_provider.dart';
 import '../../providers/spots_provider.dart';
+import 'spot_weather_summary.dart';
 
 /// Action chosen in the spot sheet that the map screen has to carry out.
 enum SpotSheetAction { edit, delete }
@@ -86,6 +87,11 @@ class SpotSheet extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            SpotWeatherSummary(
+              latitude: spot.latitude,
+              longitude: spot.longitude,
             ),
             if (spot.notes != null) ...[
               const SizedBox(height: 8),

@@ -1,0 +1,46 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hooklog/core/utils/formatting.dart';
+
+void main() {
+  group('compassDirection', () {
+    test('names the main directions', () {
+      expect(compassDirection(0), 'N');
+      expect(compassDirection(90), 'E');
+      expect(compassDirection(180), 'S');
+      expect(compassDirection(270), 'W');
+    });
+
+    test('rounds to the nearest of the 8 points', () {
+      expect(compassDirection(44), 'NE');
+      expect(compassDirection(291), 'W');
+      expect(compassDirection(315), 'NW');
+      expect(compassDirection(350), 'N');
+    });
+
+    test('accepts 360 and values outside 0-359', () {
+      expect(compassDirection(360), 'N');
+      expect(compassDirection(-45), 'NW');
+      expect(compassDirection(405), 'NE');
+    });
+  });
+
+  group('timeAgo', () {
+    final now = DateTime(2026, 12, 2, 12);
+
+    test('says just now under a minute', () {
+      expect(
+        timeAgo(now.subtract(const Duration(seconds: 30)), now),
+        'just now',
+      );
+    });
+
+    test('uses minutes, hours and days', () {
+      expect(
+        timeAgo(now.subtract(const Duration(minutes: 5)), now),
+        '5 min ago',
+      );
+      expect(timeAgo(now.subtract(const Duration(hours: 3)), now), '3 h ago');
+      expect(timeAgo(now.subtract(const Duration(days: 2)), now), '2 d ago');
+    });
+  });
+}
