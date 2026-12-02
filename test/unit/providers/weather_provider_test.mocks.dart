@@ -4,12 +4,14 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:async' as _i5;
+import 'dart:async' as _i6;
 
-import 'package:hooklog/data/services/marine_service.dart' as _i6;
-import 'package:hooklog/data/services/weather_service.dart' as _i4;
+import 'package:hooklog/data/services/marine_service.dart' as _i7;
+import 'package:hooklog/data/services/past_weather_service.dart' as _i8;
+import 'package:hooklog/data/services/weather_service.dart' as _i5;
 import 'package:hooklog/models/marine_conditions.dart' as _i3;
 import 'package:hooklog/models/weather_forecast.dart' as _i2;
+import 'package:hooklog/models/weather_snapshot.dart' as _i4;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -40,66 +42,102 @@ class _FakeMarineConditions_1 extends _i1.SmartFake
     : super(parent, parentInvocation);
 }
 
+class _FakeWeatherSnapshot_2 extends _i1.SmartFake
+    implements _i4.WeatherSnapshot {
+  _FakeWeatherSnapshot_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [WeatherService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockWeatherService extends _i1.Mock implements _i4.WeatherService {
+class MockWeatherService extends _i1.Mock implements _i5.WeatherService {
   MockWeatherService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i5.Future<Map<String, dynamic>> fetchForecastJson(
+  _i6.Future<Map<String, dynamic>> fetchForecastJson(
     double? latitude,
     double? longitude,
   ) => (super.noSuchMethod(
     Invocation.method(#fetchForecastJson, [latitude, longitude]),
-    returnValue: _i5.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-  ) as _i5.Future<Map<String, dynamic>>);
+    returnValue: _i6.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+  ) as _i6.Future<Map<String, dynamic>>);
 
   @override
-  _i5.Future<_i2.WeatherForecast> fetchForecast(
+  _i6.Future<_i2.WeatherForecast> fetchForecast(
     double? latitude,
     double? longitude,
   ) => (super.noSuchMethod(
     Invocation.method(#fetchForecast, [latitude, longitude]),
-    returnValue: _i5.Future<_i2.WeatherForecast>.value(
+    returnValue: _i6.Future<_i2.WeatherForecast>.value(
       _FakeWeatherForecast_0(
         this,
         Invocation.method(#fetchForecast, [latitude, longitude]),
       ),
     ),
-  ) as _i5.Future<_i2.WeatherForecast>);
+  ) as _i6.Future<_i2.WeatherForecast>);
 }
 
 /// A class which mocks [MarineService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockMarineService extends _i1.Mock implements _i6.MarineService {
+class MockMarineService extends _i1.Mock implements _i7.MarineService {
   MockMarineService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i5.Future<Map<String, dynamic>> fetchMarineJson(
+  _i6.Future<Map<String, dynamic>> fetchMarineJson(
     double? latitude,
     double? longitude,
   ) => (super.noSuchMethod(
     Invocation.method(#fetchMarineJson, [latitude, longitude]),
-    returnValue: _i5.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
-  ) as _i5.Future<Map<String, dynamic>>);
+    returnValue: _i6.Future<Map<String, dynamic>>.value(<String, dynamic>{}),
+  ) as _i6.Future<Map<String, dynamic>>);
 
   @override
-  _i5.Future<_i3.MarineConditions> fetchMarine(
+  _i6.Future<_i3.MarineConditions> fetchMarine(
     double? latitude,
     double? longitude,
   ) => (super.noSuchMethod(
     Invocation.method(#fetchMarine, [latitude, longitude]),
-    returnValue: _i5.Future<_i3.MarineConditions>.value(
+    returnValue: _i6.Future<_i3.MarineConditions>.value(
       _FakeMarineConditions_1(
         this,
         Invocation.method(#fetchMarine, [latitude, longitude]),
       ),
     ),
-  ) as _i5.Future<_i3.MarineConditions>);
+  ) as _i6.Future<_i3.MarineConditions>);
+}
+
+/// A class which mocks [PastWeatherService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockPastWeatherService extends _i1.Mock
+    implements _i8.PastWeatherService {
+  MockPastWeatherService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i6.Future<_i4.WeatherSnapshot> fetchSnapshot(
+    double? latitude,
+    double? longitude,
+    DateTime? time, {
+    DateTime? now,
+  }) => (super.noSuchMethod(
+    Invocation.method(#fetchSnapshot, [latitude, longitude, time], {#now: now}),
+    returnValue: _i6.Future<_i4.WeatherSnapshot>.value(
+      _FakeWeatherSnapshot_2(
+        this,
+        Invocation.method(
+          #fetchSnapshot,
+          [latitude, longitude, time],
+          {#now: now},
+        ),
+      ),
+    ),
+  ) as _i6.Future<_i4.WeatherSnapshot>);
 }

@@ -9,6 +9,7 @@ import 'data/repositories/spot_repository.dart';
 import 'data/repositories/weather_cache.dart';
 import 'data/services/location_service.dart';
 import 'data/services/marine_service.dart';
+import 'data/services/past_weather_service.dart';
 import 'data/services/weather_service.dart';
 import 'providers/settings_provider.dart';
 import 'providers/weather_provider.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
         weatherService: WeatherService(),
         marineService: MarineService(),
         cache: WeatherCache(prefs),
+        pastWeatherService: PastWeatherService(),
       ),
       locationService: GeolocatorLocationService(),
     ),

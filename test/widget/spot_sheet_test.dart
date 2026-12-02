@@ -4,6 +4,7 @@ import 'package:hooklog/models/catch_entry.dart';
 import 'package:hooklog/models/spot.dart';
 import 'package:hooklog/models/spot_type.dart';
 import 'package:hooklog/providers/spots_provider.dart';
+import 'package:hooklog/screens/catches/catch_form_screen.dart';
 import 'package:hooklog/screens/map/map_screen.dart';
 import 'package:hooklog/screens/map/spot_marker.dart';
 import 'package:hooklog/screens/map/spot_sheet.dart';
@@ -135,12 +136,13 @@ void main() {
     expect(find.text('Spot deleted'), findsOneWidget);
   });
 
-  testWidgets('catch logging is not available yet', (tester) async {
+  testWidgets('logs a catch at the spot', (tester) async {
     await openSheet(tester);
 
-    final logCatch = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Log catch'),
-    );
-    expect(logCatch.onPressed, isNull);
+    await tester.tap(find.widgetWithText(FilledButton, 'Log catch'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CatchFormScreen), findsOneWidget);
+    expect(find.text('Aguda Beach'), findsOneWidget);
   });
 }

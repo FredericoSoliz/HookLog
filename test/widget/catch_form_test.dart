@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hooklog/core/constants.dart';
 import 'package:hooklog/core/router.dart';
 import 'package:hooklog/core/utils/units.dart';
+import 'package:hooklog/data/services/location_service.dart';
 import 'package:hooklog/models/app_settings.dart';
 import 'package:hooklog/models/catch_entry.dart';
 import 'package:hooklog/models/fishing_technique.dart';
+import 'package:hooklog/models/spot.dart';
+import 'package:hooklog/models/spot_type.dart';
 import 'package:hooklog/models/weather_snapshot.dart';
 import 'package:hooklog/providers/catches_provider.dart';
 import 'package:hooklog/screens/catches/catch_form_screen.dart';
 import 'package:hooklog/screens/catches/catches_screen.dart';
+import 'package:hooklog/screens/catches/location_picker_screen.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
 
+import '../helpers/fake_location_service.dart';
 import '../helpers/fake_repositories.dart';
+import '../helpers/fake_weather.dart';
 import '../helpers/screen_size.dart';
 
 final CatchEntry seaBass = CatchEntry(
@@ -42,14 +48,35 @@ CatchesProvider catchesOf(WidgetTester tester) {
   return tester.element(find.byType(Navigator).first).read<CatchesProvider>();
 }
 
+const LatLng here = LatLng(41.0505, -8.656);
+
+final Spot granja = Spot(
+  id: 4,
+  name: 'Granja Pier',
+  type: SpotType.pier,
+  latitude: 41.03,
+  longitude: -8.64,
+  createdAt: DateTime.utc(2026, 11, 16),
+);
+
 /// Pumps the app, goes to the Catches tab and opens the new catch form.
 Future<void> openNewForm(
   WidgetTester tester, {
   List<CatchEntry> catches = const [],
+  List<Spot> spots = const [],
   AppSettings settings = const AppSettings(),
+  LocationService? locationService,
+  FakeNetwork? network,
 }) async {
   useTallScreen(tester);
-  await pumpHookLog(tester, catches: catches, settings: settings);
+  await pumpHookLog(
+    tester,
+    catches: catches,
+    spots: spots,
+    settings: settings,
+    locationService: locationService ?? FakeLocationService.at(here),
+    network: network,
+  );
   await tester.tap(find.text('Catches').last);
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(FloatingActionButton, 'Log catch'));
@@ -117,8 +144,10 @@ void main() {
       expect(saved.bait, 'Sardine');
       expect(saved.released, isTrue);
       expect(saved.notes, isNull);
-      expect(saved.latitude, MapConstants.defaultCenter.latitude);
+      expect(saved.latitude, here.latitude);
+      expect(saved.spotId, isNull);
       expect(saved.caughtAt.isUtc, isTrue);
+      expect(saved.weather, isNull);
     });
 
     testWidgets('stores the weight and length in metric', (tester) async {
@@ -150,6 +179,127 @@ void main() {
       await tapSave(tester);
 
       expect(catchesOf(tester).catches.first.species, 'Sea bass');
+    });
+  });
+
+  group('location', () {
+    testWidgets('starts at the current position', (tester) async {
+      await openNewForm(tester);
+
+      expect(find.text('41.05050, -8.65600'), findsOneWidget);
+    });
+
+    testWidgets('asks for a location when it cannot be found', (tester) async {
+      await openNewForm(
+        tester,
+        locationService: FakeLocationService.failing(LocationFailure.denied),
+      );
+      expect(find.text('Not chosen yet'), findsOneWidget);
+
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      expect(find.text('Choose where you caught it.'), findsOneWidget);
+      expect(catchesOf(tester).catches, isEmpty);
+    });
+
+    testWidgets('links the catch to a chosen spot', (tester) async {
+      await openNewForm(tester, spots: [granja]);
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Spot'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Granja Pier'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Granja Pier'), findsOneWidget);
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      final saved = catchesOf(tester).catches.single;
+      expect(saved.spotId, granja.id);
+      expect(saved.latitude, granja.latitude);
+    });
+
+    testWidgets('disables the spot choice when there are no spots', (
+      tester,
+    ) async {
+      await openNewForm(tester);
+
+      final chip = tester.widget<ActionChip>(
+        find.widgetWithText(ActionChip, 'Spot'),
+      );
+      expect(chip.onPressed, isNull);
+    });
+
+    testWidgets('picks the location on the map', (tester) async {
+      await openNewForm(
+        tester,
+        locationService: FakeLocationService.failing(LocationFailure.denied),
+      );
+
+      await tester.tap(find.widgetWithText(ActionChip, 'On map'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LocationPickerScreen), findsOneWidget);
+
+      await tester.tap(find.text('Use this location'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CatchFormScreen), findsOneWidget);
+      expect(find.text('41.15000, -8.68000'), findsOneWidget);
+    });
+  });
+
+  group('weather', () {
+    testWidgets('saves the current weather with a new catch', (tester) async {
+      await openNewForm(tester, network: FakeNetwork()..online = true);
+
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      final weather = catchesOf(tester).catches.single.weather;
+      expect(weather?.temperatureC, 11.9);
+      expect(weather?.waveHeightM, 1.68);
+    });
+
+    testWidgets('fetches the past weather when the place changes', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+      final oldCatch = CatchEntry(
+        id: 2,
+        species: 'Sea bream',
+        caughtAt: DateTime.now().toUtc().subtract(const Duration(days: 3)),
+        latitude: 41.05,
+        longitude: -8.65,
+      );
+      await pumpHookLog(
+        tester,
+        catches: [oldCatch],
+        spots: [granja],
+        network: FakeNetwork()..online = true,
+      );
+      GoRouter.of(tester.element(find.byType(Navigator).last))
+          .push(AppRoutes.editCatch(2));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Spot'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Granja Pier'));
+      await tester.pumpAndSettle();
+      await tapSave(tester);
+
+      final weather = catchesOf(tester).findById(2)!.weather;
+      expect(weather?.temperatureC, 16.3);
+      expect(weather?.waveHeightM, 2.44);
+    });
+
+    testWidgets('saves the catch without weather when offline', (tester) async {
+      await openNewForm(tester);
+
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      expect(catchesOf(tester).catches.single.weather, isNull);
     });
   });
 

@@ -27,6 +27,10 @@ class CatchTimeTile extends StatelessWidget {
     final clock = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(time),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
     if (clock == null) return;
     onChanged(

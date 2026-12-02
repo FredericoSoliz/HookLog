@@ -67,3 +67,30 @@ const String inlandMarineJson = '''
   }
 }
 ''';
+
+/// Real hourly Open-Meteo forecast for Aguda, in GMT (28 Nov 2026).
+const String pastForecastJson = '''
+{
+  "timezone": "GMT",
+  "hourly": {
+    "time": ["2026-11-28T10:00", "2026-11-28T11:00", "2026-11-28T12:00"],
+    "temperature_2m": [16.0, 16.3, 16.2],
+    "weather_code": [3, 3, 3],
+    "wind_speed_10m": [13.1, 14.8, 14.8],
+    "wind_direction_10m": [172, 177, 179],
+    "surface_pressure": [1020.1, 1020.7, 1019.5]
+  }
+}
+''';
+
+/// Real hourly Open-Meteo Marine data for Aguda, in GMT (28 Nov 2026).
+const String pastMarineJson = '''
+{
+  "timezone": "GMT",
+  "hourly": {
+    "time": ["2026-11-28T10:00", "2026-11-28T11:00", "2026-11-28T12:00"],
+    "wave_height": [2.46, 2.44, 2.44],
+    "sea_surface_temperature": [15.7, 15.7, 15.7]
+  }
+}
+''';

@@ -1,25 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants.dart';
+import '../../core/router.dart';
 import '../../core/utils/catch_validation.dart';
 import '../../core/utils/formatting.dart';
+import '../../data/services/location_service.dart';
 import '../../models/app_settings.dart';
 import '../../models/catch_entry.dart';
 import '../../models/fishing_technique.dart';
+import '../../models/spot.dart';
+import '../../models/weather_snapshot.dart';
 import '../../providers/catches_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/spots_provider.dart';
+import '../../providers/weather_provider.dart';
 import '../../widgets/empty_state.dart';
+import 'catch_location_field.dart';
 import 'catch_time_tile.dart';
 import 'species_field.dart';
+import 'spot_picker_sheet.dart';
 
 /// Form to log a new catch or edit an existing one.
 class CatchFormScreen extends StatefulWidget {
-  const CatchFormScreen.create({
-    super.key,
-    required LatLng this.position,
-    this.spotId,
-  }) : catchId = null;
+  const CatchFormScreen.create({super.key, this.position, this.spotId})
+    : catchId = null;
 
   const CatchFormScreen.edit({super.key, required int this.catchId})
     : position = null,
@@ -46,7 +53,10 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
 
   CatchEntry? _original;
   late final AppSettings _settings;
-  late LatLng _position;
+  LatLng? _position;
+  int? _spotId;
+  bool _isLocating = false;
+  String? _locationError;
   String _species = '';
   FishingTechnique? _technique;
   DateTime _caughtAt = DateTime.now();
@@ -56,7 +66,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
 
   bool get _isEditing => widget.catchId != null;
 
-  /// Fills the form with the catch being edited, or with the new position.
+  /// Fills the form with the catch being edited, or with the new place.
   @override
   void initState() {
     super.initState();
@@ -66,7 +76,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     }
     final original = _original;
     if (original == null) {
-      _position = widget.position ?? const LatLng(0, 0);
+      _startNewCatch();
       return;
     }
     _species = original.species;
@@ -74,6 +84,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     _caughtAt = original.caughtAt.toLocal();
     _released = original.released;
     _position = LatLng(original.latitude, original.longitude);
+    _spotId = original.spotId;
     _baitController.text = original.bait ?? '';
     _notesController.text = original.notes ?? '';
     if (original.weightKg != null) {
@@ -83,6 +94,23 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     if (original.lengthCm != null) {
       final length = _settings.lengthUnit.fromCm(original.lengthCm!);
       _lengthController.text = formatDecimal(length, 1);
+    }
+  }
+
+  /// Uses the given spot or position, or looks for the user if there is none.
+  void _startNewCatch() {
+    final spotId = widget.spotId;
+    final spot = spotId == null
+        ? null
+        : context.read<SpotsProvider>().findById(spotId);
+    _spotId = spot?.id;
+    _position =
+        widget.position ??
+        (spot == null ? null : LatLng(spot.latitude, spot.longitude));
+    if (_position == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _useMyLocation(showErrors: false);
+      });
     }
   }
 
@@ -96,6 +124,68 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     super.dispose();
   }
 
+  /// Sets the place of the catch, linked to a spot or not.
+  void _setLocation(LatLng position, {int? spotId}) {
+    setState(() {
+      _position = position;
+      _spotId = spotId;
+      _locationError = null;
+    });
+  }
+
+  /// Opens the list of spots and uses the one picked.
+  Future<void> _chooseSpot() async {
+    final spots = context.read<SpotsProvider>().spots;
+    final spot = await showModalBottomSheet<Spot>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => SpotPickerSheet(spots: spots, selectedId: _spotId),
+    );
+    if (spot == null) return;
+    _setLocation(LatLng(spot.latitude, spot.longitude), spotId: spot.id);
+  }
+
+  /// Uses the current GPS position, warning if it cannot be found.
+  Future<void> _useMyLocation({bool showErrors = true}) async {
+    final locationService = context.read<LocationService>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isLocating = true);
+    try {
+      final position = await locationService.getCurrentPosition();
+      if (mounted) _setLocation(position);
+    } on LocationException catch (error) {
+      if (showErrors) {
+        messenger.showSnackBar(SnackBar(content: Text(error.failure.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
+    }
+  }
+
+  /// Opens the map picker and uses the point chosen there.
+  Future<void> _pickOnMap() async {
+    final start = _position ?? MapConstants.defaultCenter;
+    final point = await context.push<LatLng>(AppRoutes.pickLocation(start));
+    if (point != null && mounted) _setLocation(point);
+  }
+
+  /// Keeps the saved weather unless the time or place of the catch changed.
+  Future<WeatherSnapshot?> _weatherFor(LatLng position) {
+    final original = _original;
+    final unchanged =
+        original != null &&
+        original.caughtAt.isAtSameMomentAs(_caughtAt) &&
+        original.latitude == position.latitude &&
+        original.longitude == position.longitude;
+    if (unchanged) return Future.value(original.weather);
+    return context.read<WeatherProvider>().snapshotAt(
+      position.latitude,
+      position.longitude,
+      _caughtAt,
+    );
+  }
+
   /// Returns the trimmed text of a field, or null when it is empty.
   String? _textOrNull(TextEditingController controller) {
     final text = controller.text.trim();
@@ -103,42 +193,49 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
   }
 
   /// Builds the catch from the form, storing weight and length in metric.
-  CatchEntry _buildCatch() {
+  CatchEntry _buildCatch(LatLng position, WeatherSnapshot? weather) {
     final weight = parseDecimal(_weightController.text);
     final length = parseDecimal(_lengthController.text);
-    final original = _original;
     return CatchEntry(
-      id: original?.id,
+      id: _original?.id,
       species: _species.trim(),
       weightKg: weight == null ? null : _settings.weightUnit.toKg(weight),
       lengthCm: length == null ? null : _settings.lengthUnit.toCm(length),
       bait: _textOrNull(_baitController),
       technique: _technique,
       caughtAt: _caughtAt.toUtc(),
-      latitude: _position.latitude,
-      longitude: _position.longitude,
-      spotId: original?.spotId ?? widget.spotId,
-      photoFile: original?.photoFile,
+      latitude: position.latitude,
+      longitude: position.longitude,
+      spotId: _spotId,
+      photoFile: _original?.photoFile,
       released: _released,
       notes: _textOrNull(_notesController),
-      weather: original?.weather,
+      weather: weather,
     );
   }
 
-  /// Validates the form, saves the catch and closes the screen on success.
+  /// Validates the form, adds the weather, saves the catch and closes.
   Future<void> _save() async {
     final timeError = validateCatchTime(_caughtAt, DateTime.now());
+    final locationError = _position == null
+        ? 'Choose where you caught it.'
+        : null;
     final fieldsValid = _formKey.currentState!.validate();
-    setState(() => _timeError = timeError);
-    if (!fieldsValid || timeError != null) return;
+    setState(() {
+      _timeError = timeError;
+      _locationError = locationError;
+    });
+    if (!fieldsValid || timeError != null || locationError != null) return;
 
+    final position = _position!;
     final catches = context.read<CatchesProvider>();
     setState(() => _isSaving = true);
     try {
+      final entry = _buildCatch(position, await _weatherFor(position));
       if (_isEditing) {
-        await catches.update(_buildCatch());
+        await catches.update(entry);
       } else {
-        await catches.add(_buildCatch());
+        await catches.add(entry);
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
@@ -169,7 +266,12 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
         actions: [
           TextButton(
             onPressed: _isSaving ? null : _save,
-            child: const Text('Save'),
+            child: _isSaving
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Save'),
           ),
         ],
       ),
@@ -240,16 +342,19 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
               value: _released,
               onChanged: (value) => setState(() => _released = value),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.my_location),
-              title: const Text('Location'),
-              subtitle: Text(
-                '${_position.latitude.toStringAsFixed(5)}, '
-                '${_position.longitude.toStringAsFixed(5)}',
-              ),
+            CatchLocationField(
+              position: _position,
+              spot: _spotId == null
+                  ? null
+                  : context.read<SpotsProvider>().findById(_spotId!),
+              isLocating: _isLocating,
+              hasSpots: context.read<SpotsProvider>().spots.isNotEmpty,
+              errorText: _locationError,
+              onChooseSpot: _chooseSpot,
+              onUseMyLocation: _useMyLocation,
+              onPickOnMap: _pickOnMap,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _notesController,
               decoration: const InputDecoration(

@@ -60,7 +60,20 @@ class _MapScreenState extends State<MapScreen> {
         await _deleteSpot(spot);
       case SpotSheetAction.forecast:
         await context.push<void>(AppRoutes.spotWeather(spot.id!));
+      case SpotSheetAction.logCatch:
+        await _logCatchAt(spot);
     }
+  }
+
+  /// Opens the catch form at a spot and confirms when the catch is saved.
+  Future<void> _logCatchAt(Spot spot) async {
+    final saved = await context.push<bool>(
+      AppRoutes.newCatch(
+        position: LatLng(spot.latitude, spot.longitude),
+        spotId: spot.id,
+      ),
+    );
+    if (saved == true && mounted) _showMessage('Catch saved');
   }
 
   /// Opens the edit form of a spot and confirms when the changes are saved.

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooklog/data/repositories/weather_cache.dart';
 import 'package:hooklog/data/services/marine_service.dart';
+import 'package:hooklog/data/services/past_weather_service.dart';
+import 'package:hooklog/models/weather_snapshot.dart';
 import 'package:hooklog/data/services/weather_service.dart';
 import 'package:hooklog/providers/weather_provider.dart';
 import 'package:mockito/annotations.dart';
@@ -20,10 +22,11 @@ const double lon = -8.65;
 Map<String, dynamic> decode(String json) =>
     jsonDecode(json) as Map<String, dynamic>;
 
-@GenerateMocks([WeatherService, MarineService])
+@GenerateMocks([WeatherService, MarineService, PastWeatherService])
 void main() {
   late MockWeatherService weather;
   late MockMarineService marine;
+  late MockPastWeatherService past;
   late WeatherCache cache;
   late DateTime now;
   late WeatherProvider provider;
@@ -33,11 +36,13 @@ void main() {
     cache = WeatherCache(await SharedPreferences.getInstance());
     weather = MockWeatherService();
     marine = MockMarineService();
+    past = MockPastWeatherService();
     now = DateTime.utc(2026, 12, 2, 10);
     provider = WeatherProvider(
       weatherService: weather,
       marineService: marine,
       cache: cache,
+      pastWeatherService: past,
       now: () => now,
     );
   });
@@ -176,5 +181,69 @@ void main() {
     await provider.load(lat, lon);
 
     expect(provider.snapshotFor(lat, lon)?.temperatureC, 11.9);
+  });
+
+  group('snapshotAt', () {
+    const pastSnapshot = WeatherSnapshot(
+      temperatureC: 16,
+      windSpeedKmh: 13.1,
+      windDirectionDeg: 172,
+      weatherCode: 3,
+      pressureHpa: 1020.1,
+    );
+
+    test('uses the current weather for a catch from the last hour', () async {
+      online();
+
+      final snapshot = await provider.snapshotAt(
+        lat,
+        lon,
+        now.subtract(const Duration(minutes: 20)),
+      );
+
+      expect(snapshot?.temperatureC, 11.9);
+      verifyNever(past.fetchSnapshot(any, any, any, now: anyNamed('now')));
+    });
+
+    test('gives nothing for a recent catch when offline', () async {
+      offline();
+
+      expect(await provider.snapshotAt(lat, lon, now), isNull);
+    });
+
+    test('asks for the past weather of an older catch', () async {
+      final caughtAt = now.subtract(const Duration(days: 3));
+      when(past.fetchSnapshot(lat, lon, caughtAt, now: anyNamed('now')))
+          .thenAnswer((_) async => pastSnapshot);
+
+      final snapshot = await provider.snapshotAt(lat, lon, caughtAt);
+
+      expect(snapshot?.temperatureC, 16);
+      verifyNever(weather.fetchForecastJson(any, any));
+    });
+
+    test('gives nothing when the past weather fails', () async {
+      when(past.fetchSnapshot(any, any, any, now: anyNamed('now')))
+          .thenThrow(const WeatherException('No internet connection.'));
+
+      final snapshot = await provider.snapshotAt(
+        lat,
+        lon,
+        now.subtract(const Duration(days: 3)),
+      );
+
+      expect(snapshot, isNull);
+    });
+
+    test('gives nothing for a catch older than 92 days', () async {
+      final snapshot = await provider.snapshotAt(
+        lat,
+        lon,
+        now.subtract(const Duration(days: 93)),
+      );
+
+      expect(snapshot, isNull);
+      verifyNever(past.fetchSnapshot(any, any, any, now: anyNamed('now')));
+    });
   });
 }

@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../screens/catches/catch_form_screen.dart';
 import '../screens/catches/catches_screen.dart';
+import '../screens/catches/location_picker_screen.dart';
 import '../screens/map/map_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/shell_screen.dart';
@@ -42,6 +43,10 @@ class AppRoutes {
     ];
     return query.isEmpty ? '$catches/new' : '$catches/new?${query.join('&')}';
   }
+
+  /// Path of the map where a catch location is picked, starting at [start].
+  static String pickLocation(LatLng start) =>
+      '$catches/pick-location?lat=${start.latitude}&lon=${start.longitude}';
 
   /// Path of the form that edits the catch with the given id.
   static String editCatch(int id) => '$catches/$id/edit';
@@ -100,10 +105,19 @@ GoRouter createRouter() {
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => CatchFormScreen.create(
-                      position: _positionFrom(state.uri.queryParameters),
+                      position: _optionalPositionFrom(
+                        state.uri.queryParameters,
+                      ),
                       spotId: int.tryParse(
                         state.uri.queryParameters['spotId'] ?? '',
                       ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'pick-location',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => LocationPickerScreen(
+                      initialPosition: _positionFrom(state.uri.queryParameters),
                     ),
                   ),
                   GoRoute(
@@ -141,8 +155,13 @@ GoRouter createRouter() {
 
 /// Reads the lat and lon query parameters, using the map center if missing.
 LatLng _positionFrom(Map<String, String> query) {
+  return _optionalPositionFrom(query) ?? MapConstants.defaultCenter;
+}
+
+/// Reads the lat and lon query parameters, or returns null if missing.
+LatLng? _optionalPositionFrom(Map<String, String> query) {
   final lat = double.tryParse(query['lat'] ?? '');
   final lon = double.tryParse(query['lon'] ?? '');
-  if (lat == null || lon == null) return MapConstants.defaultCenter;
+  if (lat == null || lon == null) return null;
   return LatLng(lat, lon);
 }

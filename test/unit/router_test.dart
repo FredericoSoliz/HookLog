@@ -49,6 +49,13 @@ void main() {
       expect(uri.queryParameters['spotId'], '2');
     });
 
+    test('pickLocation puts the start position in the query', () {
+      final uri = Uri.parse(AppRoutes.pickLocation(const LatLng(41.05, -8.65)));
+      expect(uri.path, '/catches/pick-location');
+      expect(uri.queryParameters['lat'], '41.05');
+      expect(uri.queryParameters['lon'], '-8.65');
+    });
+
     test('editCatch puts the id in the path', () {
       expect(AppRoutes.editCatch(5), '/catches/5/edit');
     });
