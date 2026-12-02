@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 
 import '../helpers/fake_location_service.dart';
 import '../helpers/fake_repositories.dart';
+import '../helpers/screen_size.dart';
 
 final Spot aguda = Spot(
   id: 1,
@@ -137,6 +138,7 @@ void main() {
   });
 
   testWidgets('logs a catch at the spot', (tester) async {
+    useTallScreen(tester);
     await openSheet(tester);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Log catch'));

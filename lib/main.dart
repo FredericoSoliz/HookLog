@@ -10,6 +10,7 @@ import 'data/repositories/weather_cache.dart';
 import 'data/services/location_service.dart';
 import 'data/services/marine_service.dart';
 import 'data/services/past_weather_service.dart';
+import 'data/services/photo_storage.dart';
 import 'data/services/weather_service.dart';
 import 'providers/settings_provider.dart';
 import 'providers/weather_provider.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
 
   final database = await AppDatabase.open();
   final prefs = await SharedPreferences.getInstance();
+  final photosDirectory = await LocalPhotoStorage.openDirectory();
 
   final settingsProvider = SettingsProvider(LocalSettingsRepository(prefs));
   await settingsProvider.load();
@@ -36,6 +38,7 @@ Future<void> main() async {
         pastWeatherService: PastWeatherService(),
       ),
       locationService: GeolocatorLocationService(),
+      photoStorage: LocalPhotoStorage(photosDirectory),
     ),
   );
 }

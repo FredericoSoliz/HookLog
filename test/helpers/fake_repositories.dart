@@ -11,6 +11,7 @@ import 'package:hooklog/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_location_service.dart';
+import 'fake_photo_storage.dart';
 import 'fake_weather.dart';
 
 /// In-memory spot repository for widget tests.
@@ -85,6 +86,7 @@ Future<SettingsProvider> pumpHookLog(
   AppSettings settings = const AppSettings(),
   LocationService? locationService,
   FakeNetwork? network,
+  FakePhotoStorage? photoStorage,
   Map<String, Object> preferences = const {},
 }) async {
   final settingsProvider = SettingsProvider(FakeSettingsRepository(settings));
@@ -102,6 +104,7 @@ Future<SettingsProvider> pumpHookLog(
       locationService:
           locationService ??
           FakeLocationService.failing(LocationFailure.denied),
+      photoStorage: photoStorage ?? FakePhotoStorage(),
     ),
   );
   await tester.pumpAndSettle();

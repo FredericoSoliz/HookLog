@@ -8,6 +8,7 @@ import 'core/theme.dart';
 import 'data/repositories/catch_repository.dart';
 import 'data/repositories/spot_repository.dart';
 import 'data/services/location_service.dart';
+import 'data/services/photo_storage.dart';
 import 'providers/catches_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/spots_provider.dart';
@@ -22,6 +23,7 @@ class HookLogApp extends StatefulWidget {
     required this.settingsProvider,
     required this.weatherProvider,
     required this.locationService,
+    required this.photoStorage,
   });
 
   final SpotRepository spotRepository;
@@ -29,6 +31,7 @@ class HookLogApp extends StatefulWidget {
   final SettingsProvider settingsProvider;
   final WeatherProvider weatherProvider;
   final LocationService locationService;
+  final PhotoStorage photoStorage;
 
   @override
   State<HookLogApp> createState() => _HookLogAppState();
@@ -49,6 +52,7 @@ class _HookLogAppState extends State<HookLogApp> {
     return MultiProvider(
       providers: [
         Provider<LocationService>.value(value: widget.locationService),
+        Provider<PhotoStorage>.value(value: widget.photoStorage),
         ChangeNotifierProvider.value(value: widget.settingsProvider),
         ChangeNotifierProvider.value(value: widget.weatherProvider),
         ChangeNotifierProvider(
@@ -57,7 +61,9 @@ class _HookLogAppState extends State<HookLogApp> {
         ),
         ChangeNotifierProvider(
           lazy: false,
-          create: (_) => CatchesProvider(widget.catchRepository)..load(),
+          create: (_) =>
+              CatchesProvider(widget.catchRepository, widget.photoStorage)
+                ..load(),
         ),
       ],
       child: Consumer<SettingsProvider>(

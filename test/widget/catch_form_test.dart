@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooklog/data/services/photo_storage.dart';
 import 'package:hooklog/core/router.dart';
 import 'package:hooklog/core/utils/units.dart';
 import 'package:hooklog/data/services/location_service.dart';
@@ -14,10 +15,12 @@ import 'package:hooklog/providers/catches_provider.dart';
 import 'package:hooklog/screens/catches/catch_form_screen.dart';
 import 'package:hooklog/screens/catches/catches_screen.dart';
 import 'package:hooklog/screens/catches/location_picker_screen.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
 
 import '../helpers/fake_location_service.dart';
+import '../helpers/fake_photo_storage.dart';
 import '../helpers/fake_repositories.dart';
 import '../helpers/fake_weather.dart';
 import '../helpers/screen_size.dart';
@@ -67,6 +70,7 @@ Future<void> openNewForm(
   AppSettings settings = const AppSettings(),
   LocationService? locationService,
   FakeNetwork? network,
+  FakePhotoStorage? photoStorage,
 }) async {
   useTallScreen(tester);
   await pumpHookLog(
@@ -76,6 +80,7 @@ Future<void> openNewForm(
     settings: settings,
     locationService: locationService ?? FakeLocationService.at(here),
     network: network,
+    photoStorage: photoStorage,
   );
   await tester.tap(find.text('Catches').last);
   await tester.pumpAndSettle();
@@ -305,9 +310,13 @@ void main() {
 
   group('edit catch', () {
     /// Pumps the app with the sample catch and opens its edit form.
-    Future<void> openEditForm(WidgetTester tester, int id) async {
+    Future<void> openEditForm(
+      WidgetTester tester,
+      int id, {
+      FakePhotoStorage? photoStorage,
+    }) async {
       useTallScreen(tester);
-      await pumpHookLog(tester, catches: [seaBass]);
+      await pumpHookLog(tester, catches: [seaBass], photoStorage: photoStorage);
       GoRouter.of(tester.element(find.byType(Navigator).last))
           .push(AppRoutes.editCatch(id));
       await tester.pumpAndSettle();
@@ -345,6 +354,122 @@ void main() {
       await openEditForm(tester, 99);
 
       expect(find.text('Catch not found'), findsOneWidget);
+    });
+
+    testWidgets('deletes the old photo when it is replaced', (tester) async {
+      final photos = FakePhotoStorage()..nextPhoto = 'catch_2.jpg';
+      await openEditForm(tester, 1, photoStorage: photos);
+
+      await tester.tap(find.text('Gallery'));
+      await tester.pumpAndSettle();
+      expect(photos.deleted, isEmpty);
+      await tapSave(tester);
+
+      expect(catchesOf(tester).findById(1)!.photoFile, 'catch_2.jpg');
+      expect(photos.deleted, ['bass.jpg']);
+    });
+
+    testWidgets('removes the photo from the catch', (tester) async {
+      final photos = FakePhotoStorage();
+      await openEditForm(tester, 1, photoStorage: photos);
+
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      await tapSave(tester);
+
+      expect(catchesOf(tester).findById(1)!.photoFile, isNull);
+      expect(photos.deleted, ['bass.jpg']);
+    });
+
+    testWidgets('keeps the old photo when leaving without saving', (
+      tester,
+    ) async {
+      final photos = FakePhotoStorage();
+      await openEditForm(tester, 1, photoStorage: photos);
+
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(catchesOf(tester).findById(1)!.photoFile, 'bass.jpg');
+      expect(photos.deleted, isEmpty);
+    });
+  });
+
+  group('photo', () {
+    testWidgets('saves a photo taken with the camera', (tester) async {
+      final photos = FakePhotoStorage()..nextPhoto = 'catch_1.jpg';
+      await openNewForm(tester, photoStorage: photos);
+      expect(find.text('No photo'), findsOneWidget);
+      expect(find.text('Remove'), findsNothing);
+
+      await tester.tap(find.text('Camera'));
+      await tester.pumpAndSettle();
+      expect(photos.requests, [ImageSource.camera]);
+      expect(find.text('Remove'), findsOneWidget);
+
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      expect(catchesOf(tester).catches.single.photoFile, 'catch_1.jpg');
+      expect(photos.deleted, isEmpty);
+    });
+
+    testWidgets('keeps the form usable when the camera is denied', (
+      tester,
+    ) async {
+      final photos = FakePhotoStorage()
+        ..failure = const PhotoException('Camera permission was denied.');
+      await openNewForm(tester, photoStorage: photos);
+
+      await tester.tap(find.text('Camera'));
+      await tester.pumpAndSettle();
+      expect(find.text('Camera permission was denied.'), findsOneWidget);
+
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      expect(catchesOf(tester).catches.single.photoFile, isNull);
+    });
+
+    testWidgets('does nothing when the user cancels', (tester) async {
+      final photos = FakePhotoStorage();
+      await openNewForm(tester, photoStorage: photos);
+
+      await tester.tap(find.text('Gallery'));
+      await tester.pumpAndSettle();
+
+      expect(photos.requests, [ImageSource.gallery]);
+      expect(find.text('No photo'), findsOneWidget);
+    });
+
+    testWidgets('deletes a new photo that is replaced', (tester) async {
+      final photos = FakePhotoStorage()..nextPhoto = 'catch_1.jpg';
+      await openNewForm(tester, photoStorage: photos);
+
+      await tester.tap(find.text('Camera'));
+      await tester.pumpAndSettle();
+      photos.nextPhoto = 'catch_2.jpg';
+      await tester.tap(find.text('Gallery'));
+      await tester.pumpAndSettle();
+
+      expect(photos.deleted, ['catch_1.jpg']);
+    });
+
+    testWidgets('deletes the new photo when leaving without saving', (
+      tester,
+    ) async {
+      final photos = FakePhotoStorage()..nextPhoto = 'catch_1.jpg';
+      await openNewForm(tester, photoStorage: photos);
+
+      await tester.tap(find.text('Camera'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(catchesOf(tester).catches, isEmpty);
+      expect(photos.deleted, ['catch_1.jpg']);
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../../core/router.dart';
 import '../../core/utils/catch_validation.dart';
 import '../../core/utils/formatting.dart';
 import '../../data/services/location_service.dart';
+import '../../data/services/photo_storage.dart';
 import '../../models/app_settings.dart';
 import '../../models/catch_entry.dart';
 import '../../models/fishing_technique.dart';
@@ -19,6 +21,7 @@ import '../../providers/spots_provider.dart';
 import '../../providers/weather_provider.dart';
 import '../../widgets/empty_state.dart';
 import 'catch_location_field.dart';
+import 'catch_photo_field.dart';
 import 'catch_time_tile.dart';
 import 'species_field.dart';
 import 'spot_picker_sheet.dart';
@@ -53,6 +56,10 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
 
   CatchEntry? _original;
   late final AppSettings _settings;
+  late final PhotoStorage _photos;
+  String? _photoFile;
+  bool _isPickingPhoto = false;
+  bool _saved = false;
   LatLng? _position;
   int? _spotId;
   bool _isLocating = false;
@@ -71,6 +78,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
   void initState() {
     super.initState();
     _settings = context.read<SettingsProvider>().settings;
+    _photos = context.read<PhotoStorage>();
     if (_isEditing) {
       _original = context.read<CatchesProvider>().findById(widget.catchId!);
     }
@@ -85,6 +93,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     _released = original.released;
     _position = LatLng(original.latitude, original.longitude);
     _spotId = original.spotId;
+    _photoFile = original.photoFile;
     _baitController.text = original.bait ?? '';
     _notesController.text = original.notes ?? '';
     if (original.weightKg != null) {
@@ -114,9 +123,10 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     }
   }
 
-  /// Releases the text controllers.
+  /// Releases the text controllers and drops a photo that was not saved.
   @override
   void dispose() {
+    if (!_saved) _discardNewPhoto();
     _weightController.dispose();
     _lengthController.dispose();
     _baitController.dispose();
@@ -170,6 +180,38 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     if (point != null && mounted) _setLocation(point);
   }
 
+  /// Deletes the current photo if it was added in this form.
+  void _discardNewPhoto() {
+    final photo = _photoFile;
+    if (photo != null && photo != _original?.photoFile) _photos.delete(photo);
+  }
+
+  /// Takes or chooses a photo, warning when it cannot be obtained.
+  Future<void> _pickPhoto(ImageSource source) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isPickingPhoto = true);
+    try {
+      final photo = await _photos.pick(source);
+      if (photo == null) return;
+      if (!mounted) {
+        _photos.delete(photo);
+        return;
+      }
+      _discardNewPhoto();
+      setState(() => _photoFile = photo);
+    } on PhotoException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
+  /// Removes the photo from the catch.
+  void _removePhoto() {
+    _discardNewPhoto();
+    setState(() => _photoFile = null);
+  }
+
   /// Keeps the saved weather unless the time or place of the catch changed.
   Future<WeatherSnapshot?> _weatherFor(LatLng position) {
     final original = _original;
@@ -207,7 +249,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
       latitude: position.latitude,
       longitude: position.longitude,
       spotId: _spotId,
-      photoFile: _original?.photoFile,
+      photoFile: _photoFile,
       released: _released,
       notes: _textOrNull(_notesController),
       weather: weather,
@@ -237,6 +279,9 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
       } else {
         await catches.add(entry);
       }
+      _saved = true;
+      final oldPhoto = _original?.photoFile;
+      if (oldPhoto != null && oldPhoto != _photoFile) _photos.delete(oldPhoto);
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
@@ -280,6 +325,13 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            CatchPhotoField(
+              photo: _photoFile == null ? null : _photos.fileFor(_photoFile!),
+              isPicking: _isPickingPhoto,
+              onPick: _pickPhoto,
+              onRemove: _removePhoto,
+            ),
+            const SizedBox(height: 8),
             SpeciesField(
               initialValue: _species,
               knownSpecies: context.read<CatchesProvider>().knownSpecies,

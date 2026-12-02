@@ -5,6 +5,7 @@ import 'package:hooklog/providers/catches_provider.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
+import '../../helpers/fake_photo_storage.dart';
 import 'catches_provider_test.mocks.dart';
 
 /// Builds a catch with the given id and species caught on a November day.
@@ -21,11 +22,13 @@ CatchEntry buildCatch(int? id, String species, int day) {
 @GenerateMocks([CatchRepository])
 void main() {
   late MockCatchRepository repository;
+  late FakePhotoStorage photos;
   late CatchesProvider provider;
 
   setUp(() {
     repository = MockCatchRepository();
-    provider = CatchesProvider(repository);
+    photos = FakePhotoStorage();
+    provider = CatchesProvider(repository, photos);
   });
 
   group('load', () {
@@ -93,7 +96,7 @@ void main() {
     setUp(() async {
       when(repository.getAll()).thenAnswer(
         (_) async => [
-          buildCatch(2, 'Sea bass', 16),
+          buildCatch(2, 'Sea bass', 16).copyWith(photoFile: 'bass.jpg'),
           buildCatch(1, 'Mackerel', 2),
         ],
       );
@@ -130,6 +133,31 @@ void main() {
 
       expect(provider.findById(2), isNull);
       expect(provider.catches, hasLength(1));
+    });
+
+    test('delete also removes the photo of the catch', () async {
+      when(repository.delete(2)).thenAnswer((_) async {});
+
+      await provider.delete(2);
+
+      expect(photos.deleted, ['bass.jpg']);
+    });
+
+    test('delete of a catch without photo removes no file', () async {
+      when(repository.delete(1)).thenAnswer((_) async {});
+
+      await provider.delete(1);
+
+      expect(photos.deleted, isEmpty);
+    });
+
+    test('a failed delete keeps the photo', () async {
+      when(repository.delete(2)).thenThrow(Exception('disk full'));
+
+      await expectLater(provider.delete(2), throwsException);
+
+      expect(photos.deleted, isEmpty);
+      expect(provider.findById(2), isNotNull);
     });
 
     test('a failed change throws and leaves the list unchanged', () async {

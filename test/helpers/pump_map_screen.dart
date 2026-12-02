@@ -9,6 +9,7 @@ import 'package:hooklog/screens/map/map_screen.dart';
 import 'package:provider/provider.dart';
 
 import 'fake_location_service.dart';
+import 'fake_photo_storage.dart';
 import 'fake_repositories.dart';
 
 /// Pumps the map screen with in-memory spots, catches and location.
@@ -30,7 +31,9 @@ Future<void> pumpMapScreen(
           create: (_) => SpotsProvider(FakeSpotRepository(spots))..load(),
         ),
         ChangeNotifierProvider(
-          create: (_) => CatchesProvider(FakeCatchRepository(catches))..load(),
+          create: (_) =>
+              CatchesProvider(FakeCatchRepository(catches), FakePhotoStorage())
+                ..load(),
         ),
       ],
       child: const MaterialApp(home: MapScreen()),

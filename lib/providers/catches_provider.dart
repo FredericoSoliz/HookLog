@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/repositories/catch_repository.dart';
+import '../data/services/photo_storage.dart';
 import '../models/catch_entry.dart';
 
 /// App state with the user's catches.
 class CatchesProvider extends ChangeNotifier {
-  CatchesProvider(this._repository);
+  CatchesProvider(this._repository, this._photos);
 
   final CatchRepository _repository;
+  final PhotoStorage _photos;
 
   List<CatchEntry> _catches = [];
   bool _isLoading = false;
@@ -72,9 +74,11 @@ class CatchesProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Deletes a catch and removes it from the list.
+  /// Deletes a catch with its photo and removes it from the list.
   Future<void> delete(int id) async {
+    final photo = findById(id)?.photoFile;
     await _repository.delete(id);
+    if (photo != null) await _photos.delete(photo);
     _catches = _catches.where((c) => c.id != id).toList();
     notifyListeners();
   }
