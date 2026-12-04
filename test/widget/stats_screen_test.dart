@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooklog/core/utils/stats_calculator.dart';
@@ -6,6 +7,8 @@ import 'package:hooklog/models/app_settings.dart';
 import 'package:hooklog/models/catch_entry.dart';
 import 'package:hooklog/models/spot.dart';
 import 'package:hooklog/models/spot_type.dart';
+import 'package:hooklog/screens/stats/records_card.dart';
+import 'package:hooklog/screens/stats/top_species_card.dart';
 
 import '../helpers/fake_repositories.dart';
 import '../helpers/screen_size.dart';
@@ -103,6 +106,29 @@ Finder tileValue(String label, String value) {
   );
 }
 
+/// Finds a text inside the records card.
+Finder inRecords(String text) {
+  return find.descendant(
+    of: find.byType(RecordsCard),
+    matching: find.text(text),
+  );
+}
+
+/// Returns the species listed in the most caught species card, in order.
+List<String> speciesRows(WidgetTester tester) {
+  final card = find.byType(TopSpeciesCard);
+  return tester
+      .widgetList<Text>(
+        find.descendant(
+          of: find.descendant(of: card, matching: find.byType(SizedBox)),
+          matching: find.byType(Text),
+        ),
+      )
+      .map((text) => text.data!)
+      .where((data) => int.tryParse(data) == null)
+      .toList();
+}
+
 void main() {
   testWidgets('shows the empty state without catches', (tester) async {
     await openStats(tester, catches: []);
@@ -127,7 +153,7 @@ void main() {
     await openStats(tester);
 
     expect(find.text('Biggest fish'), findsOneWidget);
-    expect(find.text('Sea bass'), findsOneWidget);
+    expect(inRecords('Sea bass'), findsOneWidget);
     expect(find.textContaining('2.4 kg · 62 cm'), findsOneWidget);
     expect(find.text('Aguda Beach'), findsOneWidget);
     expect(find.text('2 catches · 100% of the total'), findsOneWidget);
@@ -138,7 +164,7 @@ void main() {
 
     await choosePeriod(tester, StatsPeriod.all);
     expect(tileValue('Catches', '3'), findsOneWidget);
-    expect(find.text('Mackerel'), findsOneWidget);
+    expect(inRecords('Mackerel'), findsOneWidget);
     expect(find.text('Aguda Beach'), findsOneWidget);
 
     await choosePeriod(tester, StatsPeriod.month);
@@ -161,6 +187,35 @@ void main() {
     );
 
     expect(tileValue('Total weight', '8.82 lb'), findsOneWidget);
+  });
+
+  testWidgets('draws the catches of each month of this year', (tester) async {
+    await openStats(tester);
+    final now = DateTime.now();
+
+    expect(find.text('Catches per month · ${now.year}'), findsOneWidget);
+    final chart = tester.widget<BarChart>(find.byType(BarChart));
+    final bars = chart.data.barGroups.map((g) => g.barRods.single.toY);
+    expect(bars, hasLength(12));
+    expect(bars.elementAt(now.month - 1), 2);
+    expect(bars.reduce((a, b) => a + b), 2);
+  });
+
+  testWidgets('hides the monthly chart for one month', (tester) async {
+    await openStats(tester);
+
+    await choosePeriod(tester, StatsPeriod.month);
+
+    expect(find.byType(BarChart), findsNothing);
+  });
+
+  testWidgets('lists the most caught species of the period', (tester) async {
+    await openStats(tester);
+    expect(find.text('Most caught species'), findsOneWidget);
+    expect(speciesRows(tester), ['Sea bass', 'Sea bream']);
+
+    await choosePeriod(tester, StatsPeriod.all);
+    expect(speciesRows(tester), ['Mackerel', 'Sea bass', 'Sea bream']);
   });
 
   testWidgets('says when no catch has a size or a spot', (tester) async {

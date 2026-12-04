@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/utils/stats_calculator.dart';
 import '../../providers/catches_provider.dart';
 import '../../widgets/empty_state.dart';
+import 'monthly_chart_card.dart';
 import 'records_card.dart';
 import 'stats_totals.dart';
+import 'top_species_card.dart';
 
 /// Statistics and records calculated from the catches.
 class StatsScreen extends StatefulWidget {
@@ -31,11 +33,8 @@ class _StatsScreenState extends State<StatsScreen> {
               message: 'Stats will appear once you log some catches.',
             );
           }
-          final inPeriod = catchesInPeriod(
-            catches.catches,
-            _period,
-            DateTime.now(),
-          );
+          final now = DateTime.now();
+          final inPeriod = catchesInPeriod(catches.catches, _period, now);
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -53,6 +52,13 @@ class _StatsScreenState extends State<StatsScreen> {
                 _NoCatchesInPeriod(period: _period)
               else
                 _PeriodStats(stats: calculateStats(inPeriod)),
+              if (_period != StatsPeriod.month && inPeriod.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                MonthlyChartCard(
+                  year: now.year,
+                  counts: catchesPerMonth(catches.catches, now.year),
+                ),
+              ],
             ],
           );
         },
@@ -75,6 +81,8 @@ class _PeriodStats extends StatelessWidget {
         StatsTotals(stats: stats),
         const SizedBox(height: 16),
         RecordsCard(stats: stats),
+        const SizedBox(height: 16),
+        TopSpeciesCard(species: stats.topSpecies),
       ],
     );
   }
