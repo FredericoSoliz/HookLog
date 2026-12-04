@@ -108,7 +108,7 @@ class _MonthHeader extends StatelessWidget {
   /// Count of catches and, when known, their total weight.
   String get _summary {
     final count = month.catches.length;
-    final text = count == 1 ? '1 catch' : '$count catches';
+    final text = countLabel(count, 'catch', 'catches');
     if (month.totalKg == 0) return text;
     final weight = formatDecimal(weightUnit.fromKg(month.totalKg), 1);
     return '$text · $weight ${weightUnit.symbol}';

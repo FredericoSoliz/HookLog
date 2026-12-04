@@ -41,3 +41,7 @@ String formatWeight(double kg, WeightUnit unit) =>
 /// Writes a length stored in centimetres in the given unit, e.g. "62 cm".
 String formatLength(double cm, LengthUnit unit) =>
     '${formatDecimal(unit.fromCm(cm), 1)} ${unit.symbol}';
+
+/// Writes a count with the singular or plural word, e.g. "1 catch".
+String countLabel(int count, String singular, String plural) =>
+    '$count ${count == 1 ? singular : plural}';

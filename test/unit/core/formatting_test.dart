@@ -69,4 +69,12 @@ void main() {
       expect(formatLength(62, LengthUnit.inch), '24.4 in');
     });
   });
+
+  group('countLabel', () {
+    test('uses the singular only for one', () {
+      expect(countLabel(1, 'catch', 'catches'), '1 catch');
+      expect(countLabel(0, 'catch', 'catches'), '0 catches');
+      expect(countLabel(3, 'catch', 'catches'), '3 catches');
+    });
+  });
 }
