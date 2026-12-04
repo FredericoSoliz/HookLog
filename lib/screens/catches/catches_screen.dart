@@ -18,6 +18,8 @@ import 'spot_picker_sheet.dart';
 class CatchesScreen extends StatefulWidget {
   const CatchesScreen({super.key});
 
+  static const Duration undoDuration = Duration(seconds: 4);
+
   @override
   State<CatchesScreen> createState() => _CatchesScreenState();
 }
@@ -42,12 +44,38 @@ class _CatchesScreenState extends State<CatchesScreen> {
     }
   }
 
-  /// Opens a catch to edit it and confirms when the changes are saved.
-  Future<void> _openCatch(CatchEntry entry) async {
+  /// Opens the details screen of a catch.
+  void _openCatch(CatchEntry entry) {
+    context.push<void>(AppRoutes.catchDetail(entry.id!));
+  }
+
+  /// Takes a swiped catch out of the list and deletes it unless the user
+  /// taps Undo before the message closes.
+  Future<void> _deleteCatch(CatchEntry entry) async {
+    final catches = context.read<CatchesProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final saved = await context.push<bool>(AppRoutes.editCatch(entry.id!));
-    if (saved == true) {
-      messenger.showSnackBar(const SnackBar(content: Text('Catch saved')));
+    catches.remove(entry.id!);
+    messenger.hideCurrentSnackBar();
+    final reason = await messenger
+        .showSnackBar(
+          SnackBar(
+            content: Text('${entry.species} deleted'),
+            duration: CatchesScreen.undoDuration,
+            persist: false,
+            action: SnackBarAction(label: 'Undo', onPressed: () {}),
+          ),
+        )
+        .closed;
+    if (reason == SnackBarClosedReason.action) {
+      catches.restore(entry.id!);
+      return;
+    }
+    try {
+      await catches.delete(entry.id!);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not delete the catch. Try again.')),
+      );
     }
   }
 
@@ -156,6 +184,7 @@ class _CatchesScreenState extends State<CatchesScreen> {
                   catches: catches.catches,
                   filter: _filter,
                   onTap: _openCatch,
+                  onDelete: _deleteCatch,
                 ),
               ),
             ],

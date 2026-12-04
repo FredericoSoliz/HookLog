@@ -7,6 +7,7 @@ class CatchMarker extends StatelessWidget {
   const CatchMarker({super.key});
 
   static const double size = 18;
+  static const double tapSize = 36;
 
   @override
   Widget build(BuildContext context) {

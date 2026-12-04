@@ -151,6 +151,44 @@ void main() {
       expect(photos.deleted, isEmpty);
     });
 
+    test('remove hides the catch until it is restored', () {
+      provider.remove(2);
+      expect(provider.findById(2), isNull);
+      verifyNever(repository.delete(any));
+
+      provider.restore(2);
+      expect(provider.catches.map((c) => c.id), [2, 1]);
+    });
+
+    test('delete after remove deletes the catch and its photo', () async {
+      when(repository.delete(2)).thenAnswer((_) async {});
+      provider.remove(2);
+
+      await provider.delete(2);
+      provider.restore(2);
+
+      expect(provider.findById(2), isNull);
+      expect(photos.deleted, ['bass.jpg']);
+    });
+
+    test('a failed delete after remove puts the catch back', () async {
+      when(repository.delete(2)).thenThrow(Exception('disk full'));
+      provider.remove(2);
+
+      await expectLater(provider.delete(2), throwsException);
+
+      expect(provider.findById(2), isNotNull);
+    });
+
+    test('load keeps a removed catch hidden', () async {
+      provider.remove(2);
+
+      await provider.load();
+
+      expect(provider.findById(2), isNull);
+      expect(provider.catches, hasLength(1));
+    });
+
     test('a failed delete keeps the photo', () async {
       when(repository.delete(2)).thenThrow(Exception('disk full'));
 

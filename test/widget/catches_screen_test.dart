@@ -5,9 +5,13 @@ import 'package:hooklog/models/app_settings.dart';
 import 'package:hooklog/models/catch_entry.dart';
 import 'package:hooklog/models/spot.dart';
 import 'package:hooklog/models/spot_type.dart';
-import 'package:hooklog/screens/catches/catch_form_screen.dart';
+import 'package:hooklog/providers/catches_provider.dart';
+import 'package:hooklog/screens/catches/catch_detail_screen.dart';
 import 'package:hooklog/screens/catches/catch_tile.dart';
+import 'package:hooklog/screens/catches/catches_screen.dart';
+import 'package:provider/provider.dart';
 
+import '../helpers/fake_photo_storage.dart';
 import '../helpers/fake_repositories.dart';
 import '../helpers/screen_size.dart';
 
@@ -40,6 +44,7 @@ final List<CatchEntry> sampleCatches = [
     longitude: -8.65,
     spotId: 1,
     released: true,
+    photoFile: 'bass.jpg',
   ),
   CatchEntry(
     id: 2,
@@ -64,6 +69,7 @@ Future<void> openCatches(
   WidgetTester tester, {
   List<CatchEntry>? catches,
   AppSettings settings = const AppSettings(),
+  FakePhotoStorage? photoStorage,
 }) async {
   useTallScreen(tester);
   await pumpHookLog(
@@ -71,6 +77,7 @@ Future<void> openCatches(
     catches: catches ?? sampleCatches,
     spots: [aguda, granja],
     settings: settings,
+    photoStorage: photoStorage,
   );
   await tester.tap(find.text('Catches').last);
   await tester.pumpAndSettle();
@@ -82,6 +89,17 @@ List<String> shownSpecies(WidgetTester tester) {
       .widgetList<CatchTile>(find.byType(CatchTile))
       .map((tile) => tile.entry.species)
       .toList();
+}
+
+/// Returns the catches provider of the running app.
+CatchesProvider catchesOf(WidgetTester tester) {
+  return tester.element(find.byType(Navigator).first).read<CatchesProvider>();
+}
+
+/// Swipes the catch with the given species to the left until it is gone.
+Future<void> swipeAway(WidgetTester tester, String species) async {
+  await tester.drag(find.text(species), const Offset(-600, 0));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -190,7 +208,35 @@ void main() {
     await tester.tap(find.text('Sea bream'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CatchFormScreen), findsOneWidget);
-    expect(find.text('Edit catch'), findsOneWidget);
+    expect(find.byType(CatchDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('deletes a swiped catch when the message closes', (tester) async {
+    final photos = FakePhotoStorage();
+    await openCatches(tester, photoStorage: photos);
+
+    await swipeAway(tester, 'Sea bass');
+    expect(shownSpecies(tester), ['Sea bream', 'Cuttlefish']);
+    expect(find.text('Sea bass deleted'), findsOneWidget);
+    expect(catchesOf(tester).findById(1), isNull);
+
+    await tester.pump(CatchesScreen.undoDuration);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sea bass deleted'), findsNothing);
+    expect(photos.deleted, ['bass.jpg']);
+  });
+
+  testWidgets('puts a swiped catch back on Undo', (tester) async {
+    final photos = FakePhotoStorage();
+    await openCatches(tester, photoStorage: photos);
+
+    await swipeAway(tester, 'Sea bass');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(shownSpecies(tester), ['Sea bass', 'Sea bream', 'Cuttlefish']);
+    expect(catchesOf(tester).findById(1), isNotNull);
+    expect(photos.deleted, isEmpty);
   });
 }

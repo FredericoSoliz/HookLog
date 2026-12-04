@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooklog/core/utils/formatting.dart';
+import 'package:hooklog/core/utils/units.dart';
 
 void main() {
   group('compassDirection', () {
@@ -54,6 +55,18 @@ void main() {
     test('rounds to the given decimals', () {
       expect(formatDecimal(1.236, 2), '1.24');
       expect(formatDecimal(5.29109, 2), '5.29');
+    });
+  });
+
+  group('formatWeight and formatLength', () {
+    test('write metric values with their unit', () {
+      expect(formatWeight(2.4, WeightUnit.kg), '2.4 kg');
+      expect(formatLength(62, LengthUnit.cm), '62 cm');
+    });
+
+    test('convert to imperial units', () {
+      expect(formatWeight(2.4, WeightUnit.lb), '5.29 lb');
+      expect(formatLength(62, LengthUnit.inch), '24.4 in');
     });
   });
 }

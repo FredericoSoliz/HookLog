@@ -181,9 +181,20 @@ class _MapScreenState extends State<MapScreen> {
                       ))
                         Marker(
                           point: LatLng(entry.latitude, entry.longitude),
-                          width: CatchMarker.size,
-                          height: CatchMarker.size,
-                          child: const CatchMarker(),
+                          width: CatchMarker.tapSize,
+                          height: CatchMarker.tapSize,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => context.push<void>(
+                              AppRoutes.catchDetail(entry.id!),
+                            ),
+                            child: const Center(
+                              child: SizedBox.square(
+                                dimension: CatchMarker.size,
+                                child: CatchMarker(),
+                              ),
+                            ),
+                          ),
                         ),
                     ],
                   ),

@@ -12,6 +12,7 @@ class CatchesProvider extends ChangeNotifier {
   final PhotoStorage _photos;
 
   List<CatchEntry> _catches = [];
+  final Map<int, CatchEntry> _removed = {};
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -36,7 +37,8 @@ class CatchesProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      _catches = await _repository.getAll();
+      final all = await _repository.getAll();
+      _catches = all.where((c) => !_removed.containsKey(c.id)).toList();
     } catch (_) {
       _errorMessage = 'Could not load your catches.';
     } finally {
@@ -74,10 +76,33 @@ class CatchesProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Deletes a catch with its photo and removes it from the list.
+  /// Takes a catch out of the list without deleting it, so it can be undone.
+  void remove(int id) {
+    final entry = findById(id);
+    if (entry == null) return;
+    _removed[id] = entry;
+    _catches = _catches.where((c) => c.id != id).toList();
+    notifyListeners();
+  }
+
+  /// Puts back in the list a catch taken out with [remove].
+  void restore(int id) {
+    final entry = _removed.remove(id);
+    if (entry == null) return;
+    _catches = [..._catches, entry]..sort(_newestFirst);
+    notifyListeners();
+  }
+
+  /// Deletes a catch with its photo, even one taken out with [remove].
   Future<void> delete(int id) async {
-    final photo = findById(id)?.photoFile;
-    await _repository.delete(id);
+    final photo = (findById(id) ?? _removed[id])?.photoFile;
+    try {
+      await _repository.delete(id);
+    } catch (_) {
+      restore(id);
+      rethrow;
+    }
+    _removed.remove(id);
     if (photo != null) await _photos.delete(photo);
     _catches = _catches.where((c) => c.id != id).toList();
     notifyListeners();

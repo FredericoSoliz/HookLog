@@ -56,6 +56,10 @@ void main() {
       expect(uri.queryParameters['lon'], '-8.65');
     });
 
+    test('catchDetail puts the id in the path', () {
+      expect(AppRoutes.catchDetail(5), '/catches/5');
+    });
+
     test('editCatch puts the id in the path', () {
       expect(AppRoutes.editCatch(5), '/catches/5/edit');
     });

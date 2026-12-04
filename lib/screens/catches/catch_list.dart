@@ -19,11 +19,13 @@ class CatchList extends StatelessWidget {
     required this.catches,
     required this.filter,
     required this.onTap,
+    required this.onDelete,
   });
 
   final List<CatchEntry> catches;
   final CatchFilter filter;
   final ValueChanged<CatchEntry> onTap;
+  final ValueChanged<CatchEntry> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -58,14 +60,40 @@ class CatchList extends StatelessWidget {
         }
         final entry = row as CatchEntry;
         final photo = entry.photoFile;
-        return CatchTile(
-          entry: entry,
-          settings: settings,
-          spotName: spotName(entry),
-          photo: photo == null ? null : photos.fileFor(photo),
-          onTap: () => onTap(entry),
+        return Dismissible(
+          key: ValueKey(entry.id),
+          direction: DismissDirection.endToStart,
+          background: const _DeleteBackground(),
+          onDismissed: (_) => onDelete(entry),
+          child: CatchTile(
+            entry: entry,
+            settings: settings,
+            spotName: spotName(entry),
+            photo: photo == null ? null : photos.fileFor(photo),
+            onTap: () => onTap(entry),
+          ),
         );
       },
+    );
+  }
+}
+
+/// Red area with a bin shown behind a catch while it is swiped away.
+class _DeleteBackground extends StatelessWidget {
+  const _DeleteBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.only(right: 24),
+      alignment: Alignment.centerRight,
+      decoration: BoxDecoration(
+        color: colors.error,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(Icons.delete_outline, color: colors.onError),
     );
   }
 }

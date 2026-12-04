@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../screens/catches/catch_detail_screen.dart';
 import '../screens/catches/catch_form_screen.dart';
 import '../screens/catches/catches_screen.dart';
 import '../screens/catches/location_picker_screen.dart';
@@ -47,6 +48,9 @@ class AppRoutes {
   /// Path of the map where a catch location is picked, starting at [start].
   static String pickLocation(LatLng start) =>
       '$catches/pick-location?lat=${start.latitude}&lon=${start.longitude}';
+
+  /// Path of the details screen of the catch with the given id.
+  static String catchDetail(int id) => '$catches/$id';
 
   /// Path of the form that edits the catch with the given id.
   static String editCatch(int id) => '$catches/$id/edit';
@@ -118,6 +122,13 @@ GoRouter createRouter() {
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => LocationPickerScreen(
                       initialPosition: _positionFrom(state.uri.queryParameters),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => CatchDetailScreen(
+                      catchId: int.tryParse(state.pathParameters['id']!) ?? -1,
                     ),
                   ),
                   GoRoute(

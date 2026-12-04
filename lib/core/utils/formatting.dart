@@ -1,3 +1,5 @@
+import 'units.dart';
+
 const List<String> _compassPoints = [
   'N',
   'NE',
@@ -31,3 +33,11 @@ String formatDecimal(double value, int decimals) {
   if (!text.contains('.')) return text;
   return text.replaceFirst(RegExp(r'\.?0+$'), '');
 }
+
+/// Writes a weight stored in kilograms in the given unit, e.g. "2.4 kg".
+String formatWeight(double kg, WeightUnit unit) =>
+    '${formatDecimal(unit.fromKg(kg), 2)} ${unit.symbol}';
+
+/// Writes a length stored in centimetres in the given unit, e.g. "62 cm".
+String formatLength(double cm, LengthUnit unit) =>
+    '${formatDecimal(unit.fromCm(cm), 1)} ${unit.symbol}';

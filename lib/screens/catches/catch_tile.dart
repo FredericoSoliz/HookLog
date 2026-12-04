@@ -28,11 +28,9 @@ class CatchTile extends StatelessWidget {
   String get _size {
     final parts = [
       if (entry.weightKg != null)
-        '${formatDecimal(settings.weightUnit.fromKg(entry.weightKg!), 2)} '
-            '${settings.weightUnit.symbol}',
+        formatWeight(entry.weightKg!, settings.weightUnit),
       if (entry.lengthCm != null)
-        '${formatDecimal(settings.lengthUnit.fromCm(entry.lengthCm!), 1)} '
-            '${settings.lengthUnit.symbol}',
+        formatLength(entry.lengthCm!, settings.lengthUnit),
     ];
     return parts.isEmpty ? 'No size' : parts.join(' · ');
   }
