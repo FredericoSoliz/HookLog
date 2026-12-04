@@ -120,6 +120,25 @@ void main() {
     expect(find.text('1 catch'), findsOneWidget);
   });
 
+  testWidgets('shows the month weight like the catch weight', (tester) async {
+    await openCatches(
+      tester,
+      catches: [
+        CatchEntry(
+          id: 9,
+          species: 'Mackerel',
+          weightKg: 0.45,
+          caughtAt: DateTime.utc(2026, 12, 2, 9),
+          latitude: 41.17,
+          longitude: -8.7,
+        ),
+      ],
+    );
+
+    expect(find.text('1 catch · 0.45 kg'), findsOneWidget);
+    expect(find.text('0.45 kg'), findsOneWidget);
+  });
+
   testWidgets('shows size, spot and release of a catch', (tester) async {
     await openCatches(tester);
 
@@ -127,6 +146,14 @@ void main() {
     expect(find.textContaining('Aguda Beach · Nov 20'), findsOneWidget);
     expect(find.text('No size'), findsOneWidget);
     expect(find.text('Released'), findsNWidgets(2));
+  });
+
+  testWidgets('shows the released tag next to the species', (tester) async {
+    await openCatches(tester);
+
+    final tag = tester.getCenter(find.byType(Chip).first);
+    final species = tester.getRect(find.text('Sea bass'));
+    expect(tag.dy, inInclusiveRange(species.top, species.bottom));
   });
 
   testWidgets('shows sizes in the chosen units', (tester) async {

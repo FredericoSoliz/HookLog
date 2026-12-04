@@ -110,8 +110,7 @@ class _MonthHeader extends StatelessWidget {
     final count = month.catches.length;
     final text = countLabel(count, 'catch', 'catches');
     if (month.totalKg == 0) return text;
-    final weight = formatDecimal(weightUnit.fromKg(month.totalKg), 1);
-    return '$text · $weight ${weightUnit.symbol}';
+    return '$text · ${formatWeight(month.totalKg, weightUnit)}';
   }
 
   @override

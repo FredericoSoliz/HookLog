@@ -53,7 +53,19 @@ class CatchTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(entry.species, style: theme.textTheme.titleMedium),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            entry.species,
+                            style: theme.textTheme.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (entry.released) const _ReleasedTag(),
+                      ],
+                    ),
                     Text(_size),
                     const SizedBox(height: 4),
                     Text(
@@ -67,7 +79,6 @@ class CatchTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (entry.released) const _ReleasedTag(),
             ],
           ),
         ),
