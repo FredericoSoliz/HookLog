@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -72,7 +72,8 @@ GoRouter createRouter() {
             routes: [
               GoRoute(
                 path: AppRoutes.map,
-                builder: (context, state) => const MapScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: MapScreen()),
                 routes: [
                   GoRoute(
                     path: 'spots/new',
@@ -103,7 +104,8 @@ GoRouter createRouter() {
             routes: [
               GoRoute(
                 path: AppRoutes.catches,
-                builder: (context, state) => const CatchesScreen(),
+                builder: (context, state) =>
+                    const ScaffoldMessenger(child: CatchesScreen()),
                 routes: [
                   GoRoute(
                     path: 'new',

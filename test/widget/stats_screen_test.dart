@@ -137,6 +137,15 @@ void main() {
     expect(find.byType(SegmentedButton<StatsPeriod>), findsNothing);
   });
 
+  testWidgets('opens the catch form from the empty state', (tester) async {
+    await openStats(tester, catches: []);
+
+    await tester.tap(find.text('Log a catch'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New catch'), findsOneWidget);
+  });
+
   testWidgets('shows the totals of the year', (tester) async {
     await openStats(tester);
 

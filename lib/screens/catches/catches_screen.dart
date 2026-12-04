@@ -18,7 +18,7 @@ import 'spot_picker_sheet.dart';
 class CatchesScreen extends StatefulWidget {
   const CatchesScreen({super.key});
 
-  static const Duration undoDuration = Duration(seconds: 4);
+  static const Duration undoDuration = Duration(seconds: 6);
 
   @override
   State<CatchesScreen> createState() => _CatchesScreenState();

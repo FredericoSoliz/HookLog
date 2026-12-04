@@ -239,4 +239,14 @@ void main() {
     expect(catchesOf(tester).findById(1), isNotNull);
     expect(photos.deleted, isEmpty);
   });
+
+  testWidgets('keeps the Log catch button above the message', (tester) async {
+    await openCatches(tester);
+
+    await swipeAway(tester, 'Sea bass');
+
+    final button = tester.getRect(find.byType(FloatingActionButton));
+    final message = tester.getRect(find.byType(SnackBar));
+    expect(button.bottom, lessThanOrEqualTo(message.top));
+  });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/router.dart';
 import '../../core/utils/stats_calculator.dart';
 import '../../providers/catches_provider.dart';
 import '../../widgets/empty_state.dart';
@@ -31,6 +33,7 @@ class _StatsScreenState extends State<StatsScreen> {
               icon: Icons.bar_chart,
               title: 'No data yet',
               message: 'Stats will appear once you log some catches.',
+              action: _LogCatchButton(),
             );
           }
           final now = DateTime.now();
@@ -101,6 +104,20 @@ class _NoCatchesInPeriod extends StatelessWidget {
       icon: Icons.event_busy,
       title: 'No catches $span',
       message: 'Choose another period to see your stats.',
+    );
+  }
+}
+
+/// Button that opens the form to log the first catch.
+class _LogCatchButton extends StatelessWidget {
+  const _LogCatchButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.tonalIcon(
+      onPressed: () => context.push<bool>(AppRoutes.newCatch()),
+      icon: const Icon(Icons.add),
+      label: const Text('Log a catch'),
     );
   }
 }
