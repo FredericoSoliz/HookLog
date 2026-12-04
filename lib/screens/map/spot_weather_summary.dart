@@ -90,7 +90,10 @@ class _WeatherTiles extends StatelessWidget {
     );
     final current = report.forecast.current;
     final marine = report.marine;
-    final condition = describeWeatherCode(current.weatherCode);
+    final condition = describeWeatherCode(
+      current.weatherCode,
+      isDay: current.isDay,
+    );
     final wind = windUnit.fromKmh(current.windSpeedKmh);
 
     return Row(

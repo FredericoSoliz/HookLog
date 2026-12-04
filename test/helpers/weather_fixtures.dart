@@ -14,14 +14,16 @@ const String forecastJson = '''
     "wind_direction_10m": 360,
     "wind_gusts_10m": 13.0,
     "surface_pressure": 1020.2,
-    "precipitation": 0.00
+    "precipitation": 0.00,
+    "is_day": 0
   },
   "hourly": {
     "time": ["2026-11-25T18:00", "2026-11-25T19:00", "2026-11-25T20:00", "2026-11-25T21:00"],
     "temperature_2m": [12.4, 12.1, 11.8, 11.5],
     "weather_code": [2, 3, 3, 61],
     "wind_speed_10m": [5.0, 4.2, 3.6, 7],
-    "precipitation_probability": [0, 5, null, 40]
+    "precipitation_probability": [0, 5, null, 40],
+    "is_day": [0, 0, 0, 0]
   },
   "daily": {
     "time": ["2026-11-25", "2026-11-26"],

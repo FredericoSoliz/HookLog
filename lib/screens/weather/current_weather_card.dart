@@ -20,7 +20,10 @@ class CurrentWeatherCard extends StatelessWidget {
     final windUnit = context.select<SettingsProvider, WindUnit>(
       (settings) => settings.settings.windUnit,
     );
-    final condition = describeWeatherCode(current.weatherCode);
+    final condition = describeWeatherCode(
+      current.weatherCode,
+      isDay: current.isDay,
+    );
     final wind = windUnit.fromKmh(current.windSpeedKmh).round();
     final gusts = windUnit.fromKmh(current.windGustsKmh).round();
 

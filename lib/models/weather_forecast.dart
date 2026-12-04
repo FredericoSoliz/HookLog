@@ -10,6 +10,7 @@ class CurrentWeather {
     required this.windGustsKmh,
     required this.pressureHpa,
     required this.precipitationMm,
+    this.isDay = true,
   });
 
   final DateTime time;
@@ -21,6 +22,7 @@ class CurrentWeather {
   final double windGustsKmh;
   final double pressureHpa;
   final double precipitationMm;
+  final bool isDay;
 
   /// Creates the current weather from the "current" object of Open-Meteo.
   factory CurrentWeather.fromJson(Map<String, dynamic> json) {
@@ -34,6 +36,7 @@ class CurrentWeather {
       windGustsKmh: (json['wind_gusts_10m'] as num).toDouble(),
       pressureHpa: (json['surface_pressure'] as num).toDouble(),
       precipitationMm: (json['precipitation'] as num).toDouble(),
+      isDay: json['is_day'] != 0,
     );
   }
 }
@@ -46,6 +49,7 @@ class HourlyForecast {
     required this.weatherCode,
     required this.windSpeedKmh,
     this.precipitationProbability,
+    this.isDay = true,
   });
 
   final DateTime time;
@@ -53,6 +57,7 @@ class HourlyForecast {
   final int weatherCode;
   final double windSpeedKmh;
   final int? precipitationProbability;
+  final bool isDay;
 }
 
 /// Forecast for one day.
@@ -103,6 +108,7 @@ class WeatherForecast {
             windSpeedKmh: (hours['wind_speed_10m'][i] as num).toDouble(),
             precipitationProbability:
                 (hours['precipitation_probability'][i] as num?)?.toInt(),
+            isDay: (hours['is_day'] as List?)?[i] != 0,
           ),
       ],
       daily: [

@@ -20,10 +20,11 @@ class WeatherService {
       'forecast_days': '7',
       'current':
           'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,'
-          'wind_direction_10m,wind_gusts_10m,surface_pressure,precipitation',
+          'wind_direction_10m,wind_gusts_10m,surface_pressure,precipitation,'
+          'is_day',
       'hourly':
           'temperature_2m,weather_code,wind_speed_10m,'
-          'precipitation_probability',
+          'precipitation_probability,is_day',
       'daily':
           'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,'
           'precipitation_probability_max',

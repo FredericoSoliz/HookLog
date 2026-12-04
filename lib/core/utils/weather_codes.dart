@@ -8,9 +8,12 @@ class WeatherCondition {
   final IconData icon;
 }
 
-/// Translates a WMO weather code from Open-Meteo into a label and icon.
-WeatherCondition describeWeatherCode(int code) {
+/// Translates a WMO weather code into a label and icon, with a moon at night.
+WeatherCondition describeWeatherCode(int code, {bool isDay = true}) {
   return switch (code) {
+    0 when !isDay => const WeatherCondition('Clear sky', Icons.nightlight),
+    1 when !isDay => const WeatherCondition('Mainly clear', Icons.nightlight),
+    2 when !isDay => const WeatherCondition('Partly cloudy', Icons.nights_stay),
     0 => const WeatherCondition('Clear sky', Icons.wb_sunny),
     1 => const WeatherCondition('Mainly clear', Icons.wb_sunny),
     2 => const WeatherCondition('Partly cloudy', Icons.wb_cloudy),

@@ -36,7 +36,7 @@ class _HourTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final condition = describeWeatherCode(hour.weatherCode);
+    final condition = describeWeatherCode(hour.weatherCode, isDay: hour.isDay);
     final rain = hour.precipitationProbability;
     return SizedBox(
       width: 60,

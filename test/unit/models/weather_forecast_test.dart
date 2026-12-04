@@ -27,6 +27,20 @@ void main() {
       expect(forecast.hourly.last.weatherCode, 61);
     });
 
+    test('reads whether it is day or night', () {
+      expect(forecast.current.isDay, isFalse);
+      expect(forecast.hourly.first.isDay, isFalse);
+    });
+
+    test('treats a forecast without is_day as daytime', () {
+      final json = jsonDecode(forecastJson) as Map<String, dynamic>;
+      (json['current'] as Map<String, dynamic>).remove('is_day');
+      (json['hourly'] as Map<String, dynamic>).remove('is_day');
+      final old = WeatherForecast.fromJson(json);
+      expect(old.current.isDay, isTrue);
+      expect(old.hourly.first.isDay, isTrue);
+    });
+
     test('keeps missing precipitation probabilities as null', () {
       expect(forecast.hourly[2].precipitationProbability, isNull);
       expect(forecast.daily[1].precipitationProbability, isNull);

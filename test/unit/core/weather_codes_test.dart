@@ -17,6 +17,13 @@ void main() {
     expect(describeWeatherCode(99).icon, Icons.thunderstorm);
   });
 
+  test('shows a moon instead of the sun at night', () {
+    expect(describeWeatherCode(0, isDay: false).icon, Icons.nightlight);
+    expect(describeWeatherCode(0, isDay: false).label, 'Clear sky');
+    expect(describeWeatherCode(2, isDay: false).icon, Icons.nights_stay);
+    expect(describeWeatherCode(3, isDay: false).icon, Icons.cloud);
+  });
+
   test('falls back to unknown for codes outside the WMO table', () {
     expect(describeWeatherCode(42).label, 'Unknown');
   });

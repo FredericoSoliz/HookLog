@@ -29,6 +29,7 @@ void main() {
       expect(uri.queryParameters['longitude'], '-8.65');
       expect(uri.queryParameters['current'], contains('wind_speed_10m'));
       expect(uri.queryParameters['daily'], contains('sunrise'));
+      expect(uri.queryParameters['hourly'], contains('is_day'));
     });
   });
 
