@@ -86,6 +86,17 @@ void main() {
       expect(provider.spots, isEmpty);
     });
 
+    testWidgets('clears the name error once a name is typed', (tester) async {
+      await pumpForm(tester, const SpotFormScreen.create(position: aguda));
+
+      await tapSave(tester);
+      expect(find.text('Enter a name for the spot.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'Aguda');
+      await tester.pump();
+      expect(find.text('Enter a name for the spot.'), findsNothing);
+    });
+
     testWidgets('rejects names that are too long', (tester) async {
       await pumpForm(tester, const SpotFormScreen.create(position: aguda));
 

@@ -27,6 +27,7 @@ class SpotFormScreen extends StatefulWidget {
 
 class _SpotFormScreenState extends State<SpotFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   final _nameController = TextEditingController();
   final _notesController = TextEditingController();
 
@@ -77,7 +78,10 @@ class _SpotFormScreenState extends State<SpotFormScreen> {
 
   /// Validates the form, saves the spot and closes the screen on success.
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
+      return;
+    }
     final notes = _notesController.text.trim();
     final spot = Spot(
       id: _original?.id,
@@ -133,6 +137,7 @@ class _SpotFormScreenState extends State<SpotFormScreen> {
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: _autovalidate,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [

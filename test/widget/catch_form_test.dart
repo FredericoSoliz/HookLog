@@ -120,6 +120,39 @@ void main() {
       expect(catchesOf(tester).catches, isEmpty);
     });
 
+    testWidgets('clears an error as soon as the field is fixed', (
+      tester,
+    ) async {
+      await openNewForm(tester);
+
+      await enterField(tester, 'Weight (kg)', '-2');
+      expect(find.text('Must be greater than zero.'), findsNothing);
+
+      await tapSave(tester);
+      expect(find.text('Enter the species.'), findsOneWidget);
+
+      await enterField(tester, 'Species *', 'Sea bass');
+      await enterField(tester, 'Weight (kg)', '2');
+      expect(find.text('Enter the species.'), findsNothing);
+      expect(find.text('Must be greater than zero.'), findsNothing);
+    });
+
+    testWidgets('closes the keyboard before choosing the date', (tester) async {
+      await openNewForm(tester);
+
+      await tester.showKeyboard(
+        find.widgetWithText(TextFormField, 'Weight (kg)'),
+      );
+      await tester.tap(find.text('Date and time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('rejects a negative weight', (tester) async {
       await openNewForm(tester);
 

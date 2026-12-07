@@ -16,6 +16,7 @@ class CatchTimeTile extends StatelessWidget {
 
   /// Asks for a date and then a time, and reports the combined result.
   Future<void> _pick(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final now = DateTime.now();
     final date = await showDatePicker(
       context: context,

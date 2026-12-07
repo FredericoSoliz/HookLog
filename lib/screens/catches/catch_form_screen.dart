@@ -49,6 +49,7 @@ class CatchFormScreen extends StatefulWidget {
 
 class _CatchFormScreenState extends State<CatchFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   final _weightController = TextEditingController();
   final _lengthController = TextEditingController();
   final _baitController = TextEditingController();
@@ -265,6 +266,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
         : null;
     final fieldsValid = _formKey.currentState!.validate();
     setState(() {
+      if (!fieldsValid) _autovalidate = AutovalidateMode.onUserInteraction;
       _timeError = timeError;
       _locationError = locationError;
     });
@@ -323,6 +325,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: _autovalidate,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
