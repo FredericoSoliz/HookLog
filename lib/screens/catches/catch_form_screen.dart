@@ -118,7 +118,7 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
         (spot == null ? null : LatLng(spot.latitude, spot.longitude));
     if (_position == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _useMyLocation(showErrors: false);
+        if (mounted) _useMyLocation(automatic: true);
       });
     }
   }
@@ -156,16 +156,17 @@ class _CatchFormScreenState extends State<CatchFormScreen> {
     _setLocation(LatLng(spot.latitude, spot.longitude), spotId: spot.id);
   }
 
-  /// Uses the current GPS position, warning if it cannot be found.
-  Future<void> _useMyLocation({bool showErrors = true}) async {
+  /// Uses the GPS position; an automatic lookup never replaces a chosen place.
+  Future<void> _useMyLocation({bool automatic = false}) async {
     final locationService = context.read<LocationService>();
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isLocating = true);
     try {
       final position = await locationService.getCurrentPosition();
-      if (mounted) _setLocation(position);
+      if (!mounted || (automatic && _position != null)) return;
+      _setLocation(position);
     } on LocationException catch (error) {
-      if (showErrors) {
+      if (!automatic) {
         messenger.showSnackBar(SnackBar(content: Text(error.failure.message)));
       }
     } finally {

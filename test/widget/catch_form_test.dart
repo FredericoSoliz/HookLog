@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -217,6 +219,35 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Granja Pier'), findsOneWidget);
+      await enterField(tester, 'Species *', 'Sea bass');
+      await tapSave(tester);
+
+      final saved = catchesOf(tester).catches.single;
+      expect(saved.spotId, granja.id);
+      expect(saved.latitude, granja.latitude);
+    });
+
+    testWidgets('keeps the chosen spot when the GPS answers later', (
+      tester,
+    ) async {
+      final gps = FakeLocationService.at(here);
+      useTallScreen(tester);
+      await pumpHookLog(tester, spots: [granja], locationService: gps);
+      await tester.tap(find.text('Catches').last);
+      await tester.pumpAndSettle();
+      gps.pending = Completer<void>();
+      await tester.tap(find.widgetWithText(FloatingActionButton, 'Log catch'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Spot'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Granja Pier'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      gps.pending!.complete();
+      await tester.pumpAndSettle();
       await enterField(tester, 'Species *', 'Sea bass');
       await tapSave(tester);
 
